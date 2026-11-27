@@ -220,8 +220,10 @@ for host in $hosts; do
     if [ "$host" = "$this_mac" ]; then
         result=$(printf '%s\n' "$append_once" | sh -s "$key_blob" "$authorized_line" "$key_comment")
     else
+        # A host that is off must not stop the phone being paired with the others.
         result=$(printf '%s\n' "$append_once" | ssh -o BatchMode=yes -o ConnectTimeout="$ssh_timeout_seconds" \
-            "$host" "sh -s '$key_blob' '$authorized_line' '$key_comment' '$keys_file'")
+            "$host" "sh -s '$key_blob' '$authorized_line' '$key_comment' '$keys_file'") \
+            || result="could not reach it, so the phone's key was neither checked nor added there; pair again when it is on"
     fi
     echo "$host authorized_keys: $result"
 done
