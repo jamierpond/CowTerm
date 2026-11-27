@@ -69,8 +69,9 @@ command that fixes it (`ct install-remote <host>`).
 
 ### Inside a remote pane
 
-`$COWTERM_PANE` is set. `ct notify-user` and `notify` travel back over the
-bridge to the CowTerm window being looked at.
+`$COWTERM_PANE` is set. `ct notify-user`, `ct show-user` and `notify` travel
+back over the bridge to the CowTerm window being looked at; `ct show-user`
+sends its whole page that way, which is why pages stop at 2 MiB.
 
 ### Installing and updating remotes
 

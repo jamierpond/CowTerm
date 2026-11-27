@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick a layout</title>
+<!--
+    An example for `ct show-user docs/examples/show-user-choice.html`: asks one
+    choice and prints, for example,
+        {"choice":"inline","confidence":4,"note":""}
+    The selected option is marked by a thick outline, a check mark and the word
+    "Selected", never by colour alone.
+-->
+<style>
+    :root {
+        color-scheme: light dark;
+        --background: #fafaf9;
+        --surface: #ffffff;
+        --text: #1c1917;
+        --muted: #57534e;
+        --line: #d6d3d1;
+        --accent: #1d4ed8;
+        --accent-text: #ffffff;
+        font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --background: #1c1917;
+            --surface: #292524;
+            --text: #f5f5f4;
+            --muted: #a8a29e;
+            --line: #57534e;
+            --accent: #93c5fd;
+            --accent-text: #1c1917;
+        }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        padding: 28px 32px;
+        background: var(--background);
+        color: var(--text);
+    }
+
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    p { margin: 0 0 20px; color: var(--muted); }
+
+    fieldset { border: 0; margin: 0 0 20px; padding: 0; display: grid; gap: 12px; }
+
+    .option {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 12px;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        cursor: pointer;
+    }
+
+    .option input { position: absolute; opacity: 0; pointer-events: none; }
+    .option strong { font-size: 15px; }
+    .option span { color: var(--muted); grid-column: 1; }
+
+    .option .mark {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        align-self: center;
+        font-weight: 600;
+        visibility: hidden;
+    }
+
+    .option:has(input:checked) { border: 3px solid var(--text); padding: 12px 14px; }
+    .option:has(input:checked) .mark { visibility: visible; }
+    .option:has(input:focus-visible) { outline: 2px dashed var(--text); outline-offset: 3px; }
+
+    label.field { display: block; margin-bottom: 6px; font-weight: 600; }
+
+    input[type=range] { width: 100%; accent-color: var(--text); }
+
+    .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+
+    textarea {
+        width: 100%;
+        min-height: 64px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--text);
+        font: inherit;
+    }
+
+    .actions { display: flex; align-items: center; gap: 16px; margin-top: 20px; }
+
+    button {
+        padding: 9px 18px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--accent);
+        color: var(--accent-text);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    #status { color: var(--muted); }
+</style>
+</head>
+<body>
+<h1>Where should the settings live?</h1>
+<p>Pick one; the agent waiting in the pane carries on with your answer.</p>
+
+<form id="question">
+    <fieldset>
+        <legend hidden>Layout</legend>
+        <label class="option">
+            <input type="radio" name="choice" value="modal">
+            <strong>A modal dialog</strong>
+            <span>Opens over the page; the page underneath waits.</span>
+            <b class="mark">&#10003; Selected</b>
+        </label>
+        <label class="option">
+            <input type="radio" name="choice" value="inline">
+            <strong>Inline in the page</strong>
+            <span>Expands in place under the toolbar.</span>
+            <b class="mark">&#10003; Selected</b>
+        </label>
+        <label class="option">
+            <input type="radio" name="choice" value="sidebar">
+            <strong>A sidebar</strong>
+            <span>Slides in from the right and stays open while you work.</span>
+            <b class="mark">&#10003; Selected</b>
+        </label>
+    </fieldset>
+
+    <label class="field" for="confidence">How sure are you? <output id="confidence-value">3</output> of 5</label>
+    <input id="confidence" type="range" min="1" max="5" step="1" value="3">
+    <div class="scale"><span>guessing</span><span>certain</span></div>
+
+    <label class="field" for="note" style="margin-top: 16px">Anything else (optional)</label>
+    <textarea id="note"></textarea>
+
+    <div class="actions">
+        <button id="send" type="submit" disabled>Send answer</button>
+        <span id="status">Pick an option first.</span>
+    </div>
+</form>
+
+<script>
+    var form = document.getElementById("question");
+    var send = document.getElementById("send");
+    var status = document.getElementById("status");
+    var confidence = document.getElementById("confidence");
+    var confidenceValue = document.getElementById("confidence-value");
+
+    form.addEventListener("change", function () {
+        var picked = form.elements.choice.value !== "";
+        send.disabled = !picked;
+        status.textContent = picked ? "" : "Pick an option first.";
+    });
+
+    confidence.addEventListener("input", function () {
+        confidenceValue.textContent = confidence.value;
+    });
+
+    form.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        if (!window.cowterm) {
+            status.textContent = "Open this page with ct show-user to send the answer.";
+            return;
+        }
+
+        cowterm.respond({
+            choice: form.elements.choice.value,
+            confidence: Number(confidence.value),
+            note: document.getElementById("note").value
+        });
+    });
+</script>
+</body>
+</html>

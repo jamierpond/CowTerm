@@ -318,6 +318,11 @@ ios-test-resize-scrollback *arguments:
 check-narrow-resize-on-host host *arguments:
     scripts/check-narrow-resize-on-host.py {{host}} {{arguments}}
 
+[doc("Build, then prove ct show-user end to end on a separate development instance (never the installed app): a page that answers by itself, a page over the size limit, no app")]
+[macos]
+check-show-user: build
+    scripts/check-show-user.sh {{build_dir}}
+
 # Reach a host's daemon through the in-app ssh link from the command line
 ios-probe-ssh *arguments:
     scripts/probe-embedded-ssh.sh {{arguments}}

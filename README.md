@@ -75,7 +75,8 @@ TCC, so a reset leaves them alone.
 
 ### `ct`
 
-`ct` is the CowTerm executable's CLI mode (`ct notify-user`, `ct version`).
+`ct` is the CowTerm executable's CLI mode (`ct notify-user`, `ct show-user`,
+`ct version`).
 `ct --version` prints the version and the commit it was built from, e.g.
 `ct 0.1.0+f30059f` (`.dirty` on the end for uncommitted changes).
 `ct crashes list` prints this machine's CowTerm and CowTermDaemon crash reports
@@ -191,6 +192,42 @@ From Claude Code:
 answer=$(ct notify-user --content "Tests pass. Merge?" --options "merge" "wait")
 [ "$answer" = "merge" ] && gh pr merge
 ```
+
+## Showing the user a page (`ct show-user`)
+
+An agent can write a web page (an explainer, or a question with buttons,
+sliders or a diagram to click) and show it in a CowTerm window of its own,
+titled after the pane that asked and brought to the front. `ct` blocks until
+the page answers or the window is closed.
+
+```
+ct show-user docs/examples/show-user-choice.html
+ct show-user page.html --title "tamber-web · pick a layout"
+ct show-user page.html --pane <pane-id>
+```
+
+The page is one self-contained HTML file of at most 2 MiB, read where `ct`
+runs (inline its CSS, scripts and images). Its script gets `window.cowterm`:
+
+```js
+cowterm.respond({ choice: "inline", confidence: 0.8 });
+```
+
+- stdout: the value given to `cowterm.respond`, as one line of JSON; the window
+  then closes. Any JSON-serialisable value works.
+- exit 0 answered; 1 window closed without an answer, nothing printed; 2 usage
+  error, or a page that cannot be read or is over 2 MiB; 4 CowTerm not running
+  or gone before an answer.
+- Killing `ct` (Ctrl-C) closes its window. `--pane` and `COWTERM_PANE` work as
+  for `ct notify-user`.
+- The page shows on the Mac or Windows machine whose CowTerm window shows the
+  pane, also for a remote pane (through `ct bridge`). The phone does not show
+  pages, and neither does CowTerm on Linux, which has no web view: there the
+  page counts as closed (exit 1).
+
+`docs/examples/show-user-choice.html` is a working example, and
+`just check-show-user` proves the whole route on a separate development
+instance without anyone clicking.
 
 ## Config — `~/.config/cowterm.json`
 
