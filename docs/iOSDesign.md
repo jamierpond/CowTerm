@@ -853,6 +853,19 @@ ios-pair` now gives it all three, and the sample needs `--sample`.
   replaces the list with that message; one name failing says so on its row; the
   pane screen of a host whose name failed shows the same words over the pane.
   `just ios-screenshots-name-failures` renders each state from invented samples.
+- Pairing also saves each machine's Tailscale IPv4 address, as the Mac's own
+  MagicDNS resolves it, after the destination: `user@name=address|100.x.y.z`.
+  When the name does not resolve on the phone, the link dials that address
+  instead, on the same port, and still checks the host key under the name, so
+  a new address never brings in an unknown key. Only a name that fails to
+  resolve leads to it; any other failure is reported as it is. A machine
+  reached that way says "Found by its saved address; Tailscale's name lookup is
+  not answering." on its overview row; one whose saved address failed too
+  (`BridgeFailureKind::NameNotFoundAndSavedAddressFailed`) says both were tried
+  and that pairing again updates a changed address. With every name and saved
+  address failing while Tailscale is on, the overview says Tailscale is not
+  reaching the machines rather than blaming its name lookup. A pairing file
+  from before has no saved addresses and loads as it did.
 - While the overview is on screen no host is asked anything every second, so
   silence is not a stall then; only the shown pane's host stalls and is
   redialled for being quiet.

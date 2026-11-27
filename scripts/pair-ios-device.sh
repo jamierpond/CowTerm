@@ -13,7 +13,10 @@
 # change made there. Each host keeps its name on the phone (tamby), and the
 # phone dials the address this Mac's ssh config gives that name (ssh -G; tamby
 # is jamies-mac-mini.tail8acf23.ts.net since 2026-11-18), so a renamed machine
-# needs only a new pairing. The host colours set in ~/.config/cowterm.json
+# needs only a new pairing. Each host's Tailscale IPv4 address, as this Mac
+# resolves it, goes with it ("|100.101.7.9"); the phone dials it only when the
+# name does not resolve there, and still checks the host key under the name.
+# The host colours set in ~/.config/cowterm.json
 # ("hosts") go to the phone too, so each host looks there as it does on the Mac;
 # pairing again picks up a changed colour. This Mac's name is hostName in
 # ~/.config/cowterm.json, the name the Mac colours its own sessions by, so the two always agree. The phone gets the host keys this Mac's
@@ -54,23 +57,49 @@ find_address_to_dial() {
     read_ssh_setting "$1" hostname
 }
 
+# The Tailscale IPv4 address (100.64.0.0/10) this Mac resolves address to,
+# through its own working MagicDNS, which knows machines in any tailnet this
+# Mac is in; empty when it resolves to none.
+find_saved_address() {
+    python3 -I - "$1" <<'PYTHON'
+import ipaddress, socket, sys
+tailscale = ipaddress.ip_network("100.64.0.0/10")
+try:
+    found = socket.getaddrinfo(sys.argv[1], None, socket.AF_INET, socket.SOCK_STREAM)
+except OSError:
+    found = []
+for entry in found:
+    if ipaddress.ip_address(entry[4][0]) in tailscale:
+        print(entry[4][0])
+        break
+PYTHON
+}
+
 # How the phone's hosts file names host: "user@name" when it dials the name
-# itself, else "user@name=address[:port]".
+# itself, else "user@name=address[:port]", then "|savedAddress" when this Mac
+# found the machine's Tailscale address, which the phone dials only when the
+# name does not resolve there.
 describe_host_for_the_phone() {
     name="${1#*@}"
     user=$(read_ssh_setting "$1" user)
     address=$(find_address_to_dial "$1")
     port=$(read_ssh_setting "$1" port)
+    saved_address=$(find_saved_address "$address")
     port_suffix=""
+    saved_address_suffix=""
 
     if [ "$port" != "$default_ssh_port" ]; then
         port_suffix=":$port"
     fi
 
+    if [ -n "$saved_address" ]; then
+        saved_address_suffix="|$saved_address"
+    fi
+
     if [ "$address" = "$name" ]; then
-        echo "$user@$name$port_suffix"
+        echo "$user@$name$port_suffix$saved_address_suffix"
     else
-        echo "$user@$name=$address$port_suffix"
+        echo "$user@$name=$address$port_suffix$saved_address_suffix"
     fi
 }
 
