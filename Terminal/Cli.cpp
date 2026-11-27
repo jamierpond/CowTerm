@@ -5,8 +5,10 @@
 #include "Multiplexer/CliParsing.h"
 #include "CliPlatform.h"
 #include <PondVersion.h>
-#include "Multiplexer/NotifyUserClient.h"
+#include "Multiplexer/NotifyUserProtocol.h"
 #include "Multiplexer/PaneStateCommand.h"
+#include "Multiplexer/RunningAppClient.h"
+#include "Multiplexer/ShowUserCommand.h"
 #include <PermissionsPanel/Permissions.h>
 #include "Multiplexer/Protocol.h"
 #include "Multiplexer/Bridge.h"
@@ -36,10 +38,7 @@ namespace
 constexpr int exitOk = 0;
 constexpr int exitFail = 1;
 
-// `ct notify-user` has its own: 0 answered, 1 dismissed, 2 usage, 4 no app.
-constexpr int exitNotifyUserDismissed = 1;
 constexpr int exitNotifyUserUsage = 2;
-constexpr int exitNotifyUserAppUnreachable = 4;
 
 constexpr auto usage = R"(usage: ct <command>
 
@@ -47,6 +46,11 @@ constexpr auto usage = R"(usage: ct <command>
               [--allow-type-response] [--title <text>] [--pane <id>]
                                   ask the user in a window over everything;
                                   prints the chosen option or typed answer
+  show-user <file.html> [--title <text>] [--pane <id>]
+                                  show a self-contained HTML page in a
+                                  CowTerm window of its own and wait; the
+                                  page calls cowterm.respond(value) and ct
+                                  prints value as one line of JSON
 
   pane-state <working|waiting|finished> [--message <text>] [--pane <id>]
                                   tell this machine's daemon what the pane's
@@ -73,8 +77,10 @@ constexpr auto usage = R"(usage: ct <command>
 
 Exit codes: 0 ok, 1 error.
 notify-user: 0 answered, 1 dismissed, 2 usage error, 4 CowTerm not running.
+show-user: 0 answered, 1 window closed, 2 usage error or a page that cannot be
+read or is over 2 MiB, 4 CowTerm not running.
 pane-state: 0 ok, 2 usage error, 4 no session daemon running.
-Its pane defaults to $COWTERM_PANE, which every CowTerm pane sets.
+Their pane defaults to $COWTERM_PANE, which every CowTerm pane sets.
 )";
 
 int fail(const std::string& message)
@@ -89,34 +95,22 @@ int failNotifyUserUsage(const std::string& message)
     return exitNotifyUserUsage;
 }
 
-int exitCodeForNotifyUserOutcome(const NotifyUserOutcome& outcome)
+std::string readPaneFromEnvironment()
 {
-    if (!outcome.wasAnswered)
-    {
-        std::fprintf(stderr,
-                     "ct notify-user: CowTerm is not running or went away before "
-                     "the user answered\n");
-        return exitNotifyUserAppUnreachable;
-    }
-
-    if (!outcome.reply.answer)
-        return exitNotifyUserDismissed;
-
-    std::printf("%s\n", outcome.reply.answer->c_str());
-    std::fflush(stdout);
-    return exitOk;
+    const auto* pane = std::getenv(proto::paneEnvironmentVariable);
+    return pane != nullptr ? std::string {pane} : std::string {};
 }
 
 int notifyUser(const std::vector<std::string>& args)
 {
-    const auto* pane = std::getenv(proto::paneEnvironmentVariable);
-    const auto defaultPaneId = pane != nullptr ? std::string {pane} : std::string {};
-    const auto parsed = parseNotifyUserArguments(args, defaultPaneId);
+    const auto parsed = parseNotifyUserArguments(args, readPaneFromEnvironment());
 
     if (!parsed.request)
         return failNotifyUserUsage(parsed.usageError);
 
-    return askRunningAppAndWait(*parsed.request, exitCodeForNotifyUserOutcome);
+    return askRunningAppAndPrintAnswer(
+        encodeNotifyUserRequest(*parsed.request),
+        "ct notify-user: CowTerm is not running or went away before the user answered");
 }
 
 using Arguments = std::vector<std::string>;
@@ -160,6 +154,11 @@ int notifyUserCommand(const Arguments& args)
     return notifyUser(dropFirst(args));
 }
 
+int showUser(const Arguments& args)
+{
+    return runShowUserCommand(dropFirst(args), readPaneFromEnvironment());
+}
+
 int bridge(const Arguments&)
 {
     return bridge::runBridge(pond::getVersionString());
@@ -167,9 +166,7 @@ int bridge(const Arguments&)
 
 int paneState(const Arguments& args)
 {
-    const auto* pane = std::getenv(proto::paneEnvironmentVariable);
-    const auto defaultPaneId = pane != nullptr ? std::string {pane} : std::string {};
-    return runPaneStateCommand(dropFirst(args), defaultPaneId);
+    return runPaneStateCommand(dropFirst(args), readPaneFromEnvironment());
 }
 
 int installRemote(const Arguments& args)
@@ -196,6 +193,7 @@ constexpr auto commandsRunAnywhere = std::array {
     Command {"--version", printVersion},
     Command {"--reset-permissions", resetPermissions},
     Command {"notify-user", notifyUserCommand},
+    Command {"show-user", showUser},
     Command {"bridge", bridge},
     Command {"pane-state", paneState},
     Command {"install-remote", installRemote},
@@ -230,6 +228,7 @@ bool isCliInvocation(int argc, char** argv)
 
     const auto verb = std::string {argv[1]};
     for (const auto* known: {"notify-user",
+                             "show-user",
                              "help",
                              "--help",
                              "-h",

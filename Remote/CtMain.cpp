@@ -5,12 +5,14 @@
 #include "Multiplexer/CliParsing.h"
 #include "Multiplexer/Config.h"
 #include "Multiplexer/DataDirectories.h"
-#include "Multiplexer/NotifyUserClient.h"
+#include "Multiplexer/NotifyUserProtocol.h"
 #include "Multiplexer/PaneStateCommand.h"
 #include "Multiplexer/Protocol.h"
 #include <PondVersion.h>
 #include "Multiplexer/RemoteCommands.h"
 #include "Multiplexer/RemoteLocation.h"
+#include "Multiplexer/RunningAppClient.h"
+#include "Multiplexer/ShowUserCommand.h"
 #include "PushRelay/PushRelayCommand.h"
 
 #include <algorithm>
@@ -36,6 +38,13 @@ constexpr auto usage = R"(usage: ct <command>    (headless: no CowTerm window on
               [--allow-type-response] [--title <text>] [--pane <id>]
                           ask the user in CowTerm, on the machine whose
                           window shows this pane (through ct bridge)
+  show-user <file.html> [--title <text>] [--pane <id>]
+                          show a self-contained HTML page (at most 2 MiB) in
+                          a CowTerm window on the machine whose window shows
+                          this pane, and wait; the page calls
+                          cowterm.respond(value) and ct prints value as one
+                          line of JSON. Exits 0 answered, 1 window closed,
+                          2 usage error or unreadable page, 4 no CowTerm
   pane-state <working|waiting|finished> [--message <text>] [--pane <id>]
                           tell this machine's daemon what the pane's program
                           is doing (Claude Code's hooks), so the phone lists
@@ -71,30 +80,26 @@ int bridge(const Arguments&)
     return term::bridge::runBridge(pond::getVersionString());
 }
 
-constexpr int exitNotifyUserDismissed = 1;
 constexpr int exitNotifyUserUsage = 2;
-constexpr int exitNotifyUserAppUnreachable = 4;
 
-int exitCodeForNotifyUserOutcome(const term::NotifyUserOutcome& outcome)
+std::string readEnvironmentVariable(const char* name)
 {
-    if (!outcome.wasAnswered)
-    {
-        std::fprintf(stderr, "ct notify-user: no CowTerm is attached to this machine\n");
-        return exitNotifyUserAppUnreachable;
-    }
+    const auto* value = std::getenv(name);
 
-    if (!outcome.reply.answer)
-        return exitNotifyUserDismissed;
+    if (value == nullptr)
+        return {};
 
-    std::printf("%s\n", outcome.reply.answer->c_str());
-    return exitOk;
+    return value;
+}
+
+std::string readPaneFromEnvironment()
+{
+    return readEnvironmentVariable(term::proto::paneEnvironmentVariable);
 }
 
 int notifyUser(const Arguments& arguments)
 {
-    const auto* pane = std::getenv(term::proto::paneEnvironmentVariable);
-    const auto parsed =
-        term::cli::parseNotifyUserArguments(arguments, pane != nullptr ? pane : "");
+    const auto parsed = term::cli::parseNotifyUserArguments(arguments, readPaneFromEnvironment());
 
     if (!parsed.request)
     {
@@ -102,14 +107,19 @@ int notifyUser(const Arguments& arguments)
         return exitNotifyUserUsage;
     }
 
-    return term::askRunningAppAndWait(*parsed.request, exitCodeForNotifyUserOutcome);
+    return term::askRunningAppAndPrintAnswer(
+        term::encodeNotifyUserRequest(*parsed.request),
+        "ct notify-user: no CowTerm is attached to this machine");
+}
+
+int showUser(const Arguments& arguments)
+{
+    return term::cli::runShowUserCommand(arguments, readPaneFromEnvironment());
 }
 
 int paneState(const Arguments& arguments)
 {
-    const auto* pane = std::getenv(term::proto::paneEnvironmentVariable);
-    const auto defaultPaneId = pane != nullptr ? std::string {pane} : std::string {};
-    return term::cli::runPaneStateCommand(arguments, defaultPaneId);
+    return term::cli::runPaneStateCommand(arguments, readPaneFromEnvironment());
 }
 
 int installRemote(const Arguments& arguments)
@@ -121,16 +131,6 @@ int updateRemotes(const Arguments&)
 {
     return term::remote::runUpdateRemotesCommand(
         term::remote::collectRemoteHosts(term::loadConfig().searchDirs));
-}
-
-std::string readEnvironmentVariable(const char* name)
-{
-    const auto* value = std::getenv(name);
-
-    if (value == nullptr)
-        return {};
-
-    return value;
 }
 
 int pushRelay(const Arguments& arguments)
@@ -167,6 +167,7 @@ constexpr auto commands = std::array {
     Command {"--version", printVersion},
     Command {"bridge", bridge},
     Command {"notify-user", notifyUser},
+    Command {"show-user", showUser},
     Command {"pane-state", paneState},
     Command {"install-remote", installRemote},
     Command {"update-remotes", updateRemotes},

@@ -23,7 +23,7 @@ inline std::string serverName()
     return suffix.empty() ? std::string {"cowtermd"} : "cowtermd-" + suffix;
 }
 
-// The IPC name the running app serves and `ct notify-user` dials.
+// The IPC name the running app serves and `ct notify-user` and `ct show-user` dial.
 inline std::string appServerName()
 {
     const auto suffix = instanceSuffix();

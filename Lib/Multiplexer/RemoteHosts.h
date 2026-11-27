@@ -61,9 +61,9 @@ public:
     std::function<void(RemoteHost& host, const std::string& name, const std::string& layout)>
         onLayout = [](RemoteHost&, const std::string&, const std::string&) {};
 
-    // `ct notify-user` ran in one of this host's panes: the encoded request,
-    // and its id to answer with sendNotifyUserReply. Cancelled when that ct
-    // goes away.
+    // `ct notify-user` or `ct show-user` ran in one of this host's panes: the
+    // encoded request, and its id to answer with sendNotifyUserReply.
+    // Cancelled when that ct goes away.
     std::function<void(RemoteHost& host, const std::string& requestId, const std::string& request)>
         onNotifyUserRequest = [](RemoteHost&, const std::string&, const std::string&) {};
     std::function<void(RemoteHost& host, const std::string& requestId)> onNotifyUserCancelled =

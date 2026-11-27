@@ -7,8 +7,6 @@ namespace term
 namespace
 {
 constexpr auto requestVerb = std::string_view {"notify-user"};
-constexpr auto answeredVerb = std::string_view {"answered"};
-constexpr auto dismissedVerb = std::string_view {"dismissed"};
 constexpr auto typedResponseAllowed = std::string_view {"1"};
 constexpr auto typedResponseRefused = std::string_view {"0"};
 
@@ -66,26 +64,5 @@ std::optional<NotifyUserRequest> decodeNotifyUserRequest(const std::string& mess
         request.options.push_back(fields[index]);
 
     return request;
-}
-
-std::string encodeNotifyUserReply(const NotifyUserReply& reply)
-{
-    if (!reply.answer)
-        return std::string {dismissedVerb};
-
-    return std::string {answeredVerb} + '\n' + *reply.answer;
-}
-
-std::optional<NotifyUserReply> decodeNotifyUserReply(const std::string& message)
-{
-    const auto parsed = proto::parse(message);
-
-    if (parsed.verb == dismissedVerb)
-        return NotifyUserReply {};
-
-    if (parsed.verb == answeredVerb)
-        return NotifyUserReply {parsed.payload};
-
-    return std::nullopt;
 }
 } // namespace term

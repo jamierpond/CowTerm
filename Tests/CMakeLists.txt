@@ -110,10 +110,13 @@ nano_add_executable(CowTermGitHubPageTests
 
 target_include_directories(CowTermGitHubPageTests PRIVATE ../Terminal)
 
-# The `ct notify-user` request and reply encoding; pure, over Protocol.h.
+# The `ct notify-user` and `ct show-user` requests and the reply they share;
+# pure, over Protocol.h.
 nano_add_executable(CowTermNotifyUserTests
         SOURCES
             NotifyUserProtocolTests.cpp
+            ShowUserProtocolTests.cpp
+            UserReplyTests.cpp
         TARGETS CowTerm::Multiplexer)
 
 # The overlay panels' shared list layout and key mapping, and the text
@@ -209,6 +212,7 @@ nano_add_executable(CowTermCliTests
         SOURCES
             CliParsingTests.cpp
             PaneStateArgumentsTests.cpp
+            ShowUserArgumentsTests.cpp
         TARGETS CowTerm::Multiplexer)
 
 # Which project folders the daemon watches and which changes count.

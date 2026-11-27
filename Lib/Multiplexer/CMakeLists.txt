@@ -24,7 +24,6 @@ add_library(CowTermMultiplexer STATIC
         DataDirectories.cpp
         FileChangeRules.cpp
         HostColours.cpp
-        NotifyUserClient.cpp
         NotifyUserProtocol.cpp
         PaletteItem.cpp
         PaneReadState.cpp
@@ -39,13 +38,18 @@ add_library(CowTermMultiplexer STATIC
         RemoteHosts.cpp
         RemoteInstall.cpp
         RemoteLocation.cpp
+        RunningAppClient.cpp
         SessionLayout.cpp
         AgeText.cpp
         SessionOverview.cpp
         SessionOverviewSearch.cpp
+        ShowUserArguments.cpp
+        ShowUserCommand.cpp
+        ShowUserProtocol.cpp
         SshBridgeLink.cpp
         TextLayout.cpp
         UnreadMark.cpp
+        UserReply.cpp
         ActivityReports.cpp
         UsageLog.cpp)
 

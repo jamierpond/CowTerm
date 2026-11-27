@@ -152,7 +152,16 @@ void AppShell::wireNotifications()
         });
 
     notifyUserServer.describePane = [this](const std::string& shellId)
-    { return describePaneForNotifyUser(shellId); };
+    { return describeAskingPane(shellId); };
+
+    showUserServer.describePane = [this](const std::string& shellId)
+    { return describeAskingPane(shellId); };
+
+    userRequestServer.onRequest = [this](const Asker& asker, const std::string& body)
+    { takeUserRequest(asker, body); };
+
+    userRequestServer.onAskerGone = [this](const void* identity)
+    { closeWindowsOfAsker(identity); };
 
     notifyUserServer.onShowPane = [this](const std::string& shellId)
     { showPaneAndBringToFront(shellId); };
@@ -168,15 +177,28 @@ void AppShell::showPaneAndBringToFront(const std::string& shellId)
         onBringToFront();
 }
 
-std::optional<NotifyUserPaneLabel>
-    AppShell::describePaneForNotifyUser(const std::string& shellId) const
+std::optional<AskingPaneLabel> AppShell::describeAskingPane(const std::string& shellId) const
 {
     const auto context = rudder.findPaneContext(shellId);
 
     if (!context)
         return std::nullopt;
 
-    return NotifyUserPaneLabel {context->title, context->subtitle};
+    return AskingPaneLabel {context->title, context->subtitle};
+}
+
+void AppShell::takeUserRequest(const Asker& asker, const std::string& body)
+{
+    if (const auto request = decodeNotifyUserRequest(body))
+        notifyUserServer.showPromptForRequest(asker, *request);
+    else if (const auto pageRequest = decodeShowUserRequest(body))
+        showUserServer.showPageForRequest(asker, *pageRequest);
+}
+
+void AppShell::closeWindowsOfAsker(const void* identity)
+{
+    notifyUserServer.closePromptFor(identity);
+    showUserServer.closePageFor(identity);
 }
 
 // The prompt window floats over everything, but while CowTerm is not the app
@@ -324,10 +346,10 @@ void AppShell::wireRemoteHosts()
         { manager.adoptRemoteSession(layout); };
 
         remote->onNotifyUserRequest = [this](RemoteHost& host, const std::string& id, const std::string& body)
-        { showRemoteNotifyUserPrompt(host, id, body); };
+        { takeRemoteUserRequest(host, id, body); };
 
         remote->onNotifyUserCancelled = [this](RemoteHost& host, const std::string& id)
-        { notifyUserServer.closePromptFor(findRemoteAskerIdentity(host, id)); };
+        { closeWindowsOfAsker(findRemoteAskerIdentity(host, id)); };
     }
 }
 
@@ -338,18 +360,13 @@ const void* AppShell::findRemoteAskerIdentity(RemoteHost& host, const std::strin
     return &*remoteAskerIdentities.insert(host.getHost() + "/" + id).first;
 }
 
-void AppShell::showRemoteNotifyUserPrompt(RemoteHost& host, const std::string& id, const std::string& body)
+void AppShell::takeRemoteUserRequest(RemoteHost& host, const std::string& id, const std::string& body)
 {
-    const auto request = decodeNotifyUserRequest(body);
+    const auto asker =
+        Asker {findRemoteAskerIdentity(host, id),
+               [&host, id](const std::string& reply) { host.sendNotifyUserReply(id, reply); }};
 
-    if (!request)
-        return;
-
-    auto asker = NotifyUserServer::Asker {
-        findRemoteAskerIdentity(host, id),
-        [&host, id](const std::string& reply) { host.sendNotifyUserReply(id, reply); }};
-
-    notifyUserServer.showPromptForRequest(asker, *request);
+    takeUserRequest(asker, body);
 }
 
 void AppShell::rudderChanged()

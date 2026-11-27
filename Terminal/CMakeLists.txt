@@ -15,6 +15,7 @@ endif ()
 add_executable(${COWTERM_EXECUTABLE_TARGET}
         Main.cpp
         AppShell.cpp
+        AskingPane.cpp
         Cli.cpp
         GitBranch.cpp
         GitHubPageOpener.cpp
@@ -34,30 +35,37 @@ add_executable(${COWTERM_EXECUTABLE_TARGET}
         SearchField.cpp
         Session.cpp
         SessionView.cpp
+        ShowUserServer.cpp
         TrayController.cpp
         PaneTerminalConfig.cpp
+        UserRequestServer.cpp
         WindowChrome.cpp)
 
 # Per-platform halves of ct, shell commands, the places watcher,
-# notifications and trash. Privacy grants come from PondDev's PermissionsPanel.
+# notifications, trash and the `ct show-user` page window (a web view on macOS
+# and Windows; eacp has none on Linux). Privacy grants come from PondDev's
+# PermissionsPanel.
 if (APPLE)
     target_sources(${COWTERM_EXECUTABLE_TARGET} PRIVATE
             Command-Posix.cpp
             DirWatcher-macOS.mm
-            Notifier-macOS.mm)
+            Notifier-macOS.mm
+            ShowUserPageWindow-WebView.cpp)
 
     target_link_libraries(${COWTERM_EXECUTABLE_TARGET} PRIVATE
             "-framework UserNotifications"
             "-framework Foundation"
             "-framework CoreGraphics"
             "-framework ApplicationServices"
-            "-framework AppKit")
+            "-framework AppKit"
+            eacp-webview)
 elseif (WIN32)
     target_sources(${COWTERM_EXECUTABLE_TARGET} PRIVATE
             Cli-Windows.cpp
             Command-Windows.cpp
             DirWatcher-Windows.cpp
-            Notifier-Windows.cpp)
+            Notifier-Windows.cpp
+            ShowUserPageWindow-WebView.cpp)
 
     # Several sources hold Unicode literals (powerline
     # glyphs); MSVC assumes the ANSI codepage without this.
@@ -70,14 +78,16 @@ elseif (WIN32)
             windowscodecs
             user32
             ole32
-            shell32)
+            shell32
+            eacp-webview)
 elseif (LINUX)
     # notify-send for desktop notifications, the freedesktop.org trash spec for
     # deletes: both are plain filesystem/process work, so nothing to link.
     target_sources(${COWTERM_EXECUTABLE_TARGET} PRIVATE
             Command-Posix.cpp
             DirWatcher-Linux.cpp
-            Notifier-Linux.cpp)
+            Notifier-Linux.cpp
+            ShowUserPageWindow-Linux.cpp)
 endif ()
 
 # eacp-ui is the portable component/painter tier: one ComponentHost (a GPUView)

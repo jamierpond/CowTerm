@@ -1,4 +1,5 @@
 #include "Multiplexer/NotifyUserProtocol.h"
+#include "Multiplexer/ShowUserProtocol.h"
 
 #include <NanoTest/NanoTest.h>
 
@@ -38,34 +39,10 @@ auto tRequestWithNothingOptional = test("NotifyUserProtocol/requestWithNothingOp
     check(!decoded->allowsTypedResponse);
 };
 
-auto tAnsweredReplyRoundTrips = test("NotifyUserProtocol/answeredReplyRoundTrips") = []
-{
-    const auto decoded =
-        decodeNotifyUserReply(encodeNotifyUserReply({std::string {"that one"}}));
-
-    check(decoded.has_value());
-    check(decoded->answer == std::optional<std::string> {"that one"});
-};
-
-auto tEmptyAnswerIsNotDismissal = test("NotifyUserProtocol/emptyAnswerIsNotDismissal") = []
-{
-    const auto decoded = decodeNotifyUserReply(encodeNotifyUserReply({std::string {}}));
-
-    check(decoded.has_value());
-    check(decoded->answer.has_value(), "an empty typed answer is still an answer");
-};
-
-auto tDismissedReplyRoundTrips = test("NotifyUserProtocol/dismissedReplyRoundTrips") = []
-{
-    const auto decoded = decodeNotifyUserReply(encodeNotifyUserReply({}));
-
-    check(decoded.has_value());
-    check(!decoded->answer.has_value());
-};
-
 auto tRejectsOtherMessages = test("NotifyUserProtocol/rejectsOtherMessages") = []
 {
     check(!decodeNotifyUserRequest("spawn abc 80 24").has_value());
     check(!decodeNotifyUserRequest("notify-user").has_value(), "no fields at all");
-    check(!decodeNotifyUserReply("output abc\nhello").has_value());
+    check(!decodeNotifyUserRequest(encodeShowUserRequest({"abc", "", "<p>hi</p>"})).has_value(),
+          "a show-user request is not a notify-user one");
 };

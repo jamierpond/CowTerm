@@ -167,8 +167,9 @@ struct BridgeApp
         startReadingStandardInput();
     }
 
-    // `ct notify-user` in a remote pane dials the app's name on this machine;
-    // the bridge answers in its place and relays to CowTerm on the Mac. A
+    // `ct notify-user` or `ct show-user` in a remote pane dials the app's name
+    // on this machine; the bridge answers in its place and relays the request,
+    // unread, to CowTerm on the Mac. A
     // second bridge (another Mac) finds the name taken and leaves it.
     void serveNotifyUser()
     {

@@ -5,6 +5,8 @@
 #include "Multiplexer/PaneViewing.h"
 #include "Multiplexer/ActivityReports.h"
 #include "NotifyUserServer.h"
+#include "ShowUserServer.h"
+#include "UserRequestServer.h"
 #include "OutdatedPhoneNag.h"
 #include "PasteConfirmation.h"
 #include "Palette.h"
@@ -107,7 +109,9 @@ private:
     void wireSessionManager();
     void wireRemoteHosts();
     const void* findRemoteAskerIdentity(RemoteHost& host, const std::string& id);
-    void showRemoteNotifyUserPrompt(RemoteHost& host, const std::string& id, const std::string& body);
+    void takeRemoteUserRequest(RemoteHost& host, const std::string& id, const std::string& body);
+    void takeUserRequest(const Asker& asker, const std::string& body);
+    void closeWindowsOfAsker(const void* identity);
     void wireTray();
     void wireOverlays();
     void wireNotifications();
@@ -138,7 +142,7 @@ private:
     static void sendToDaemonOf(const std::string& host, const std::string& message);
     void rudderChanged();
     void showPaneAndBringToFront(const std::string& shellId);
-    std::optional<NotifyUserPaneLabel> describePaneForNotifyUser(const std::string& shellId) const;
+    std::optional<AskingPaneLabel> describeAskingPane(const std::string& shellId) const;
     void ringBackForNotifyUser(const NotifyUserRequest& request,
                                const std::string& title) const;
 
@@ -170,6 +174,10 @@ private:
     eacp::UI::ComponentHost windowChromeHost;
     TrayController tray;
     NotifyUserServer notifyUserServer {config};
+    ShowUserServer showUserServer {config};
+
+    // After the servers above, so its clients go first and their windows with them.
+    UserRequestServer userRequestServer;
     PasteConfirmation pasteConfirmation {config};
     std::set<std::string> remoteAskerIdentities;
     TermSession* attached = nullptr;
