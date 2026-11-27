@@ -21,7 +21,8 @@ struct ShowUserPage
 // Windows machine without the WebView2 runtime.
 bool isAbleToShowPages();
 
-// A `ct show-user` page in a window of its own, brought to the front. The page
+// A `ct show-user` page in a window of its own that floats over everything
+// without taking the keyboard until clicked. The page
 // gets window.cowterm.respond(value); onFinished gets value as JSON, or no
 // answer when the user closes the window. Per platform:
 // ShowUserPageWindow-WebView.cpp on macOS and Windows,

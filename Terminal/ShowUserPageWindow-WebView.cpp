@@ -52,7 +52,6 @@ struct ShowUserPageWindow::Native
                                         [&owner](const std::string& json)
                                         { owner.onFinished(UserReply {json}); });
         webView.loadHTML(page.html);
-        window.toFront();
         webView.focusContent();
     }
 
@@ -66,6 +65,11 @@ struct ShowUserPageWindow::Native
         options.minWidth = pageWindowMinimumWidth;
         options.minHeight = pageWindowMinimumHeight;
         options.isPrimary = false;
+        options.alwaysOnTop = true;
+        options.visibleOnAllWorkspaces = true;
+
+        // Keys typed into another app must not land in the page and answer it.
+        options.showInactive = true;
         options.backgroundColor = page.backgroundColour;
         options.onQuit = [&owner] { owner.onFinished(UserReply {}); };
         return options;

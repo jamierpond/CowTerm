@@ -197,8 +197,10 @@ answer=$(ct notify-user --content "Tests pass. Merge?" --options "merge" "wait")
 
 An agent can write a web page (an explainer, or a question with buttons,
 sliders or a diagram to click) and show it in a CowTerm window of its own,
-titled after the pane that asked and brought to the front. `ct` blocks until
-the page answers or the window is closed.
+titled after the pane that asked. Like the notify-user window it floats over
+everything without taking the keyboard, so keys typed elsewhere never land in
+the page; click it to use it. `ct` blocks until the page answers or the window
+is closed.
 
 ```
 ct show-user docs/examples/show-user-choice.html

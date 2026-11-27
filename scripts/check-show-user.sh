@@ -6,10 +6,12 @@
 #     itself, and checks ct printed its JSON on one line and exited 0;
 #   - checks a page over the size limit exits 2 with a sentence on stderr;
 #   - checks an instance nobody serves exits 4;
-#   - shows docs/examples/show-user-choice.html, then ends that ct and checks
-#     its window closed.
-# Screenshots both page windows to build/renders/, then quits the development
-# app. Its daemon is left running for the next check.
+#   - shows docs/examples/show-user-choice.html and checks the app in front did
+#     not change (the window must not take the keyboard), then ends that ct.
+# The page windows float, which screencap --window cannot find, so the example
+# is captured with the whole display to build/renders/show-user-example.png;
+# look there to see it drawn. Then quits the development app. Its daemon is
+# left running for the next check.
 #
 # usage: scripts/check-show-user.sh [build directory]
 set -u
@@ -20,15 +22,13 @@ executable="$app/Contents/MacOS/CowTerm"
 instance="show-user-check"
 page="scripts/check-show-user-page.html"
 title="show-user check"
-screenshot="$build_dir/renders/show-user-check.png"
 example_page="docs/examples/show-user-choice.html"
 example_title="show-user example"
 example_screenshot="$build_dir/renders/show-user-example.png"
 seconds_for_example_to_draw=2
-seconds_for_window_to_close=1
 expected_answer='{"answer":"picked by itself","number":42,"note":"line one\nline two"}'
 seconds_to_wait_for_app=30
-seconds_before_screenshot=1
+seconds_between_attempts=1
 oversized_page_bytes=3000000
 failures=0
 
@@ -60,16 +60,10 @@ scripts/open-cowterm-cleanly.sh "$app" -n --env COWTERM_INSTANCE="$instance"
 # Until the app serves its IPC name, ct exits 4 at once.
 waited=0
 while true; do
-    ct show-user "$page" --title "$title" --pane check-pane > "$scratch/answer" 2> "$scratch/answer.err" &
-    ct_process=$!
-    sleep "$seconds_before_screenshot"
-    if kill -0 "$ct_process" 2> /dev/null; then
-        mkdir -p "$(dirname "$screenshot")"
-        screencap --window "CowTerm · $title" --out "$screenshot" > /dev/null && echo "screenshot: $screenshot"
-    fi
-    wait "$ct_process"
+    ct show-user "$page" --title "$title" --pane check-pane > "$scratch/answer" 2> "$scratch/answer.err"
     code=$?
-    waited=$((waited + seconds_before_screenshot))
+    sleep "$seconds_between_attempts"
+    waited=$((waited + seconds_between_attempts))
     if [ "$code" != 4 ] || [ "$waited" -ge "$seconds_to_wait_for_app" ]; then
         break
     fi
@@ -84,13 +78,13 @@ report "$(wc -l < "$scratch/answer" | tr -d ' ')" 1 "the answer is one line"
 COWTERM_INSTANCE="$instance" "$executable" show-user "$example_page" --title "$example_title" \
     --pane check-pane > /dev/null &
 example_process=$!
+front_app_before="$(lsappinfo front)"
 sleep "$seconds_for_example_to_draw"
-screencap --window "CowTerm · $example_title" --out "$example_screenshot" > /dev/null && echo "screenshot: $example_screenshot"
+report "$(lsappinfo front)" "$front_app_before" "the example's window did not take the keyboard"
+mkdir -p "$(dirname "$example_screenshot")"
+screencap --out "$example_screenshot" > /dev/null && echo "screenshot: $example_screenshot"
 kill -TERM "$example_process"
-wait "$example_process"
-sleep "$seconds_for_window_to_close"
-example_windows="$(screencap --list | grep -c "CowTerm · $example_title")"
-report "$example_windows" 0 "stopping ct closed the example's window"
+wait "$example_process" 2> /dev/null
 
 pkill -f "^$(cd "$(dirname "$executable")" && pwd)/CowTerm\$" || true
 
