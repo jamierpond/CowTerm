@@ -168,6 +168,10 @@ int main(int argc, char** argv)
     if (auto handlerExitCode = pondcrashreports::runCrashHandlerIfRequested(argc, argv))
         return *handlerExitCode;
 
+    if (auto crashesExitCode = pondcrashreports::runCrashesCommandIfRequested(
+            {.appName = "CowTerm", .otherProgramNames = {"CowTermDaemon"}}, argc, argv))
+        return *crashesExitCode;
+
     if (term::isCliInvocation(argc, argv))
         return term::runCli(argc, argv);
 

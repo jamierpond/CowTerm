@@ -78,6 +78,8 @@ TCC, so a reset leaves them alone.
 `ct` is the CowTerm executable's CLI mode (`ct notify-user`, `ct version`).
 `ct --version` prints the version and the commit it was built from, e.g.
 `ct 0.1.0+f30059f` (`.dirty` on the end for uncommitted changes).
+`ct crashes list` prints this machine's CowTerm and CowTermDaemon crash reports
+nobody has marked fixed, grouped by where they happened, newest first.
 `just install` symlinks it to `~/.local/bin/ct`. Screen capture lives in the
 separate `screencap` tool.
 

@@ -62,6 +62,10 @@ constexpr auto usage = R"(usage: ct <command>
                                   over ssh, for remote sessions
   update-remotes                  install-remote for every host in searchDirs
 
+  crashes list                    this machine's CowTerm and CowTermDaemon
+                                  crash reports nobody has marked fixed,
+                                  grouped by where they happened
+
   version, --version              print ct's version and the commit it was
                                   built from, e.g. ct 0.1.0+f30059f
   --reset-permissions [service]   tccutil reset <service> (default All) for
