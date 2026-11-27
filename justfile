@@ -314,6 +314,10 @@ ios-test-lifecycle *arguments:
 ios-test-resize-scrollback *arguments:
     scripts/resize-scrollback-test.py {{arguments}}
 
+# Resize a throwaway pane on a host's separate daemon to a few columns and back, and print whether its program survived
+check-narrow-resize-on-host host *arguments:
+    scripts/check-narrow-resize-on-host.py {{host}} {{arguments}}
+
 # Reach a host's daemon through the in-app ssh link from the command line
 ios-probe-ssh *arguments:
     scripts/probe-embedded-ssh.sh {{arguments}}
