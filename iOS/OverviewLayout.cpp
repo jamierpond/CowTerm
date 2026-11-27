@@ -16,7 +16,7 @@ namespace
 {
 constexpr auto waitingCardHeight = 84.0f;
 constexpr auto sessionRowHeight = 56.0f;
-constexpr auto unreachableHostRowHeight = 56.0f;
+constexpr auto hostNoteRowHeight = 72.0f;
 constexpr auto itemGap = 6.0f;
 constexpr auto everyMachineUnreachableBanner = "No machine answers.\nCheck the network or Tailscale.";
 constexpr auto noHostsSetUpBanner = "No hosts set up.\nRun just ios-pair on the Mac.";
@@ -30,7 +30,7 @@ struct ItemHeight
 constexpr ItemHeight itemHeights[] = {
     {OverviewItemKind::WaitingCard, waitingCardHeight},
     {OverviewItemKind::SessionRow, sessionRowHeight},
-    {OverviewItemKind::UnreachableHostRow, unreachableHostRowHeight},
+    {OverviewItemKind::HostNoteRow, hostNoteRowHeight},
 };
 
 bool isEveryMachineUnreachable(const OverviewInputs& inputs)
@@ -39,20 +39,22 @@ bool isEveryMachineUnreachable(const OverviewInputs& inputs)
     return unreachableCount >= inputs.hostCount;
 }
 
-bool isEveryMachineFailingByName(const OverviewInputs& inputs)
+term::phone::NameFailureSituation findNameFailureSituation(const OverviewInputs& inputs)
 {
     auto kinds = std::vector<term::BridgeFailureKind> {};
 
     for (const auto& host: inputs.unreachableHosts)
         kinds.push_back(host.kind);
 
-    return term::phone::isEveryHostFailingByName(kinds, inputs.hostCount);
+    return term::phone::findNameFailureSituation(inputs.networkFacts, kinds, inputs.hostCount);
 }
 
 std::string chooseEveryMachineUnreachableBanner(const OverviewInputs& inputs)
 {
-    if (isEveryMachineFailingByName(inputs))
-        return term::phone::describeEveryNameFailing(inputs.networkFacts);
+    const auto situation = findNameFailureSituation(inputs);
+
+    if (situation.isEveryHostFailingByName)
+        return term::phone::describeEveryNameFailing(situation);
 
     return everyMachineUnreachableBanner;
 }
@@ -84,16 +86,20 @@ OverviewItem makeSessionItem(OverviewItemKind kind, const OverviewRow& session, 
     return item;
 }
 
-OverviewItem makeUnreachableItem(const UnreachableHost& host, const OverviewInputs& inputs)
+OverviewItem makeHostNoteItem(const std::string& host, const std::string& text)
 {
     auto item = OverviewItem {};
-    item.kind = OverviewItemKind::UnreachableHostRow;
-    item.unreachable = host;
-
-    if (host.kind == term::BridgeFailureKind::NameNotFound)
-        item.unreachable.reason = term::phone::describeOneNameFailing(inputs.networkFacts);
-
+    item.kind = OverviewItemKind::HostNoteRow;
+    item.hostNote = {host, text};
     return item;
+}
+
+OverviewItem makeUnreachableItem(const UnreachableHost& host, const OverviewInputs& inputs)
+{
+    if (term::phone::isNameFailure(host.kind))
+        return makeHostNoteItem(host.host, term::phone::describeOneNameFailing(host.kind, inputs.networkFacts));
+
+    return makeHostNoteItem(host.host, host.reason);
 }
 
 float addItemHeightAndGap(float total, float height)
@@ -137,6 +143,9 @@ std::vector<OverviewItem> listWholeOverview(const OverviewInputs& inputs)
 
     for (const auto& host: inputs.unreachableHosts)
         items.push_back(makeUnreachableItem(host, inputs));
+
+    for (const auto& host: inputs.hostsReachedBySavedAddress)
+        items.push_back(makeHostNoteItem(host, term::phone::describeReachedBySavedAddress()));
 
     return items;
 }

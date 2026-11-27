@@ -29,6 +29,9 @@ struct OverviewReport
 {
     std::vector<overview::OverviewRow> sessions;
     std::vector<UnreachableHostReport> unreachableHosts;
+
+    // Answering hosts the phone reached by their saved address.
+    std::vector<std::string> hostsReachedBySavedAddress;
     int hostCount = 0;
     std::int64_t nowMillisecondsSinceEpoch = 0;
 };

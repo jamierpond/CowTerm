@@ -37,6 +37,9 @@ public:
     Status getStatus() const { return status; }
     const std::string& getFailureReason() const { return failureReason; }
     BridgeFailureKind getFailureKind() const { return failureKind; }
+
+    // The link up now dialled the machine's saved address, its name not resolving.
+    bool isReachedBySavedAddress() const { return reachedBySavedAddress; }
     DaemonClient& getDaemon() { return *daemon; }
 
     // The projects found the last time a scan came back; empty before.
@@ -88,6 +91,7 @@ private:
     Status status = Status::Connecting;
     std::string failureReason;
     BridgeFailureKind failureKind = BridgeFailureKind::Other;
+    bool reachedBySavedAddress = false;
     std::vector<ProjectDir> lastScan;
     int failedAttempts = 0;
     std::unique_ptr<eacp::Threads::Timer> reconnectTimer;

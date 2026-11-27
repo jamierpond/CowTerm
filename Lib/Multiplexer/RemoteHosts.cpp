@@ -56,8 +56,10 @@ void RemoteHost::connect()
 {
     reconnectTimer.reset();
     status = Status::Connecting;
+    reachedBySavedAddress = false;
 
     auto link = makeLink(host);
+    link->onReachedBySavedAddress = [this] { reachedBySavedAddress = true; };
     link->onReady = [this] { handleConnected(); };
     link->onFailed = [this](const BridgeFailure& failure) { handleFailed(failure); };
     daemon->replaceLink(std::move(link));
@@ -73,7 +75,8 @@ void RemoteHost::handleConnected()
     status = Status::Connected;
     failedAttempts = 0;
     failureReason.clear();
-    logUsage("remote.connected", {{"host", host}});
+    const auto* dialled = reachedBySavedAddress ? "saved address" : "name";
+    logUsage("remote.connected", {{"host", host}, {"dialled", dialled}});
     daemon->reattachPanes();
     requestScan();
     requestLayouts();

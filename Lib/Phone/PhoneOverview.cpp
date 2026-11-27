@@ -222,10 +222,19 @@ OverviewReport PhoneOverview::buildReport() const
     {
         auto* remote = RemoteHosts::find(host);
 
-        if (remote != nullptr && remote->getStatus() == RemoteHost::Status::Unreachable)
+        if (remote == nullptr)
+            continue;
+
+        if (remote->getStatus() == RemoteHost::Status::Unreachable)
             report.unreachableHosts.push_back({host, remote->getFailureReason(), remote->getFailureKind()});
-        else if (remote != nullptr && isConnected(*remote))
-            answeringHosts.push_back(collectHostPanes(host));
+
+        if (!isConnected(*remote))
+            continue;
+
+        answeringHosts.push_back(collectHostPanes(host));
+
+        if (remote->isReachedBySavedAddress())
+            report.hostsReachedBySavedAddress.push_back(host);
     }
 
     report.sessions = overview::buildOverviewRows(answeringHosts, report.nowMillisecondsSinceEpoch);

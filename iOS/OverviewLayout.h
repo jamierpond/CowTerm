@@ -24,18 +24,25 @@ struct UnreachableHost
     term::BridgeFailureKind kind = term::BridgeFailureKind::Other;
 };
 
+// A machine's row that opens nothing: its name and one line about it.
+struct HostNote
+{
+    std::string host;
+    std::string text;
+};
+
 enum class OverviewItemKind
 {
     WaitingCard,
     SessionRow,
-    UnreachableHostRow
+    HostNoteRow
 };
 
 struct OverviewItem
 {
     OverviewItemKind kind = OverviewItemKind::SessionRow;
     term::overview::OverviewRow session;
-    UnreachableHost unreachable;
+    HostNote hostNote;
 
     // "2 min ago", "yesterday"; empty when nobody knows.
     std::string lastUse;
@@ -56,6 +63,10 @@ struct OverviewInputs
 {
     std::vector<term::overview::OverviewRow> sessions;
     std::vector<UnreachableHost> unreachableHosts;
+
+    // Connected machines the phone reached by their saved address, their names
+    // not resolving.
+    std::vector<std::string> hostsReachedBySavedAddress;
     int hostCount = 0;
 
     // What the phone knows of its network, which says why names did not resolve.
@@ -76,7 +87,7 @@ struct OverviewInputs
 // other sessions as rows in the overview's order (a waiting session is not
 // shown twice), then one row per unreachable machine. A session's last use is
 // its daemon's last typing, else its last opening on the phone, else unknown. With a query: only the matching sessions, in the Mac palette's
-// order. When no host is set up, or every machine is unreachable: a banner
+// order, then one row per machine reached by its saved address. When no host is set up, or every machine is unreachable: a banner
 // saying so and nothing else, naming the likely cause when no machine's name
 // resolved. An unreachable machine whose name did not resolve says that in
 // place of ssh's words.

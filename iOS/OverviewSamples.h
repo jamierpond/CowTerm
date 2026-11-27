@@ -12,7 +12,7 @@ namespace cowterm::mobile
 {
 // Invented name failures for screenshots (--sample-name-failure=): every
 // machine's name failing under each network state the phone can read, or
-// only some machines' names failing.
+// only some machines' names failing, with and without saved addresses.
 enum class SampleNameFailure
 {
     None,
@@ -20,7 +20,9 @@ enum class SampleNameFailure
     EveryNameWithTailscaleOff,
     EveryNameWithTailscaleOn,
     SomeNamesWithTailscaleOn,
-    SomeNamesWithTailscaleOff
+    SomeNamesWithTailscaleOff,
+    EveryNameAndSavedAddressWithTailscaleOn,
+    SomeNamesWithSavedAddresses
 };
 
 std::optional<SampleNameFailure> parseSampleNameFailure(std::string_view name);

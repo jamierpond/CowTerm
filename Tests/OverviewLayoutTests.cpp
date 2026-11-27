@@ -120,8 +120,8 @@ auto tUnreachableRow = test("Overview/anUnreachableMachineIsOneRowWithItsReason"
     const auto content = arrangeOverview(inputs);
 
     check(listKinds(content)
-          == std::vector {OverviewItemKind::SessionRow, OverviewItemKind::UnreachableHostRow});
-    check(content.itemsFromTheBottom.back().unreachable.reason == "timed out");
+          == std::vector {OverviewItemKind::SessionRow, OverviewItemKind::HostNoteRow});
+    check(content.itemsFromTheBottom.back().hostNote.text == "timed out");
 };
 
 auto tEveryMachineUnreachable = test("Overview/noMachineAnsweringIsOneBannerInstead") = []
@@ -171,7 +171,29 @@ auto tOneNameFailingIsAPlainRow = test("Overview/oneMachineNameFailingSaysSoInIt
                                 term::BridgeFailureKind::NameNotFound}};
     const auto content = arrangeOverview(inputs);
 
-    check(content.itemsFromTheBottom.back().unreachable.reason == "Its name was not found.");
+    check(content.itemsFromTheBottom.back().hostNote.text == "Its name was not found.");
+};
+
+auto tSavedAddressSaysSoInItsRow = test("Overview/aMachineReachedByItsSavedAddressSaysSo") = []
+{
+    auto inputs = makeInputs({makeSession("cowterm", false)});
+    inputs.hostsReachedBySavedAddress = {laptop};
+    const auto content = arrangeOverview(inputs);
+
+    check(listKinds(content) == std::vector {OverviewItemKind::SessionRow, OverviewItemKind::HostNoteRow});
+    check(content.itemsFromTheBottom.back().hostNote.text
+          == "Found by its saved address; Tailscale's name lookup is not answering.");
+};
+
+auto tSavedAddressFailingTooSaysBoth = test("Overview/aMachineWhoseSavedAddressFailedTooSaysBothWereTried") = []
+{
+    auto inputs = makeInputs({makeSession("cowterm", false)});
+    inputs.hostCount = 2;
+    inputs.unreachableHosts = {{rack, "unreachable", term::BridgeFailureKind::NameNotFoundAndSavedAddressFailed}};
+    const auto content = arrangeOverview(inputs);
+
+    check(content.itemsFromTheBottom.back().hostNote.text
+          == "Not found by name or at its saved address. Pairing again updates a changed address.");
 };
 
 auto tNoHostsSetUpIsOneBanner = test("Overview/noHostsSetUpIsOneBannerAndNothingElse") = []

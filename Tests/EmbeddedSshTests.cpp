@@ -6,7 +6,11 @@
 
 #include <NanoTest/NanoTest.h>
 
+#include <netinet/in.h>
 #include <optional>
+#include <sys/socket.h>
+#include <thread>
+#include <unistd.h>
 
 using namespace nano;
 using namespace term;
@@ -17,32 +21,130 @@ namespace
 constexpr auto failureWait = Time::MS {15000};
 constexpr auto portNobodyListensOn = 1;
 
-std::optional<BridgeFailure> waitForTheLinkToFail(const std::string& destinationText)
+struct LinkOutcome
 {
-    auto failure = std::optional<BridgeFailure> {};
+    std::optional<BridgeFailure> failure;
+    bool wasReachedBySavedAddress = false;
+};
+
+LinkOutcome waitForTheLinkToFail(const std::string& destinationText)
+{
+    auto outcome = LinkOutcome {};
     auto link = EmbeddedSshLink {*parseSshDestination(destinationText), SshCredentials {}};
-    link.onFailed = [&failure](const BridgeFailure& reported) { failure = reported; };
-    Threads::runEventLoopUntil([&failure] { return failure.has_value(); }, failureWait);
-    return failure;
+    link.onFailed = [&outcome](const BridgeFailure& reported) { outcome.failure = reported; };
+    link.onReachedBySavedAddress = [&outcome] { outcome.wasReachedBySavedAddress = true; };
+    Threads::runEventLoopUntil([&outcome] { return outcome.failure.has_value(); }, failureWait);
+    return outcome;
 }
+
+// A port on 127.0.0.1 that takes one connection and closes it at once, so an
+// ssh handshake there fails quickly: proof the link dialled this address.
+class OneConnectionListener
+{
+public:
+    OneConnectionListener()
+    {
+        auto address = sockaddr_in {};
+        address.sin_family = AF_INET;
+        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        auto* generic = reinterpret_cast<sockaddr*>(&address);
+        auto size = socklen_t {sizeof(address)};
+        ::bind(listening, generic, size);
+        ::listen(listening, 1);
+        ::getsockname(listening, generic, &size);
+        port = ntohs(address.sin_port);
+        acceptor = std::thread([this] { ::close(::accept(listening, nullptr, nullptr)); });
+    }
+
+    ~OneConnectionListener()
+    {
+        ::shutdown(listening, SHUT_RDWR);
+        ::close(listening);
+        acceptor.join();
+    }
+
+    std::string getPortText() const { return std::to_string(port); }
+
+private:
+    int listening = ::socket(AF_INET, SOCK_STREAM, 0);
+    int port = 0;
+    std::thread acceptor;
+};
 } // namespace
 
 auto nameThatDoesNotResolveFailsAsNameNotFound = test("EmbeddedSsh/nameThatDoesNotResolveFailsAsNameNotFound") = []
 {
-    const auto failure = waitForTheLinkToFail("jamie@no-such-machine.invalid");
+    const auto outcome = waitForTheLinkToFail("jamie@no-such-machine.invalid");
 
-    check(failure.has_value());
-    check(failure->kind == BridgeFailureKind::NameNotFound);
-    check(failure->reason.find("no-such-machine.invalid") != std::string::npos, "the reason names the address");
+    check(outcome.failure.has_value());
+    check(outcome.failure->kind == BridgeFailureKind::NameNotFound, "no saved address: nothing else is tried");
+    check(outcome.failure->reason.find("no-such-machine.invalid") != std::string::npos, "the reason names the address");
+    check(!outcome.wasReachedBySavedAddress);
 };
 
 auto refusedConnectionIsNotANameFailure = test("EmbeddedSsh/refusedConnectionIsNotANameFailure") = []
 {
-    const auto failure =
-        waitForTheLinkToFail("jamie@local=127.0.0.1:" + std::to_string(portNobodyListensOn));
+    const auto outcome = waitForTheLinkToFail("jamie@local=127.0.0.1:" + std::to_string(portNobodyListensOn));
 
-    check(failure.has_value());
-    check(failure->kind == BridgeFailureKind::Other);
+    check(outcome.failure.has_value());
+    check(outcome.failure->kind == BridgeFailureKind::Other);
+};
+
+auto nameThatDoesNotResolveDialsTheSavedAddress = test("EmbeddedSsh/nameThatDoesNotResolveDialsTheSavedAddress") = []
+{
+    auto listener = OneConnectionListener {};
+    const auto outcome = waitForTheLinkToFail("jamie@no-such-machine.invalid:" + listener.getPortText() + "|127.0.0.1");
+
+    check(outcome.wasReachedBySavedAddress, "the saved address took the connection");
+    check(outcome.failure.has_value());
+    check(outcome.failure->kind == BridgeFailureKind::Other, "it failed later, at the handshake, not by name");
+};
+
+auto nameThatResolvesNeverDialsTheSavedAddress = test("EmbeddedSsh/nameThatResolvesNeverDialsTheSavedAddress") = []
+{
+    auto listener = OneConnectionListener {};
+    const auto outcome = waitForTheLinkToFail("jamie@localhost:" + listener.getPortText() + "|192.0.2.1");
+
+    check(!outcome.wasReachedBySavedAddress);
+    check(outcome.failure.has_value());
+    check(outcome.failure->kind == BridgeFailureKind::Other);
+};
+
+auto savedAddressFailingTooSaysBothWereTried = test("EmbeddedSsh/savedAddressFailingTooSaysBothWereTried") = []
+{
+    const auto outcome =
+        waitForTheLinkToFail("jamie@no-such-machine.invalid:" + std::to_string(portNobodyListensOn) + "|127.0.0.1");
+
+    check(outcome.failure.has_value());
+    check(outcome.failure->kind == BridgeFailureKind::NameNotFoundAndSavedAddressFailed);
+    check(outcome.failure->reason.find("no-such-machine.invalid") != std::string::npos);
+    check(outcome.failure->reason.find("127.0.0.1") != std::string::npos);
+    check(!outcome.wasReachedBySavedAddress);
+};
+
+auto destinationTakesASavedAddress = test("EmbeddedSsh/destinationTakesASavedAddress") = []
+{
+    constexpr auto expectedPort = 2222;
+    const auto saved = parseSshDestination("jamiepond@tamby=jamies-mac-mini.tail8acf23.ts.net:2222|100.101.7.9");
+
+    check(saved.has_value());
+    check(saved->host == "tamby");
+    check(saved->address == "jamies-mac-mini.tail8acf23.ts.net");
+    check(saved->port == expectedPort);
+    check(saved->savedAddress == "100.101.7.9");
+
+    const auto plain = parseSshDestination("jamiepond@macprorack");
+    check(plain && plain->savedAddress.empty(), "a pairing from before saved addresses has none");
+    check(!parseSshDestination("jamiepond@tamby|").has_value());
+};
+
+auto hostKeyIsCheckedUnderTheNameNeverTheSavedAddress = test("EmbeddedSsh/hostKeyIsCheckedUnderTheNameNeverTheSavedAddress") = []
+{
+    const auto renamed = parseSshDestination("jamiepond@tamby=jamies-mac-mini.tail8acf23.ts.net|100.101.7.9");
+    const auto plain = parseSshDestination("jamiepond@macprorack|100.64.0.7");
+
+    check(getKnownHostsName(*renamed) == "jamies-mac-mini.tail8acf23.ts.net");
+    check(getKnownHostsName(*plain) == "macprorack");
 };
 
 auto destinationWithoutPortUsesTwentyTwo = test("EmbeddedSsh/destinationWithoutPortUsesTwentyTwo") = []

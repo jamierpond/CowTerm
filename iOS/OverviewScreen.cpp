@@ -38,6 +38,11 @@ constexpr auto cardPadding = 12.0f;
 constexpr auto cornerRadius = 10.0f;
 
 constexpr auto lineGap = 8.0f;
+
+// A host's row: its name, then up to two wrapped lines saying why it is listed.
+constexpr auto hostNotePadding = 6.0f;
+constexpr auto hostNoteNameLineHeight = 24.0f;
+constexpr auto hostNoteDetailLineHeight = 18.0f;
 constexpr auto unreadPillFontSize = 12.0f;
 constexpr auto unreadPillSidePadding = 7.0f;
 constexpr auto unreadPillHeightFraction = 0.8f;
@@ -223,8 +228,8 @@ bool OverviewList::isPressed(const OverviewItem& item) const
 
 void OverviewList::paintItem(UI::Graphics& g, const OverviewItem& item, Rect bounds)
 {
-    if (item.kind == OverviewItemKind::UnreachableHostRow)
-        return paintUnreachableHost(g, item.unreachable, bounds);
+    if (item.kind == OverviewItemKind::HostNoteRow)
+        return paintHostNote(g, item.hostNote, bounds);
 
     auto colours = term::getColourBlindSafeHostRowColours(hostColourConfig, item.session.host);
 
@@ -243,18 +248,21 @@ void OverviewList::paintItem(UI::Graphics& g, const OverviewItem& item, Rect bou
     paintSessionText(g, item, area, term::toColor(colours.text));
 }
 
-void OverviewList::paintUnreachableHost(UI::Graphics& g, const UnreachableHost& host, Rect bounds)
+void OverviewList::paintHostNote(UI::Graphics& g, const HostNote& note, Rect bounds)
 {
-    const auto colours = term::getColourBlindSafeHostRowColours(hostColourConfig, host.host);
-    auto area = paintHostBackground(g, colours, bounds);
-    const auto nameLine = area.removeFromTop(area.h / 2.0f);
+    const auto colours = term::getColourBlindSafeHostRowColours(hostColourConfig, note.host);
+    auto area = paintHostBackground(g, colours, bounds).inset(0.0f, hostNotePadding);
+    const auto nameLine = area.removeFromTop(hostNoteNameLineHeight);
 
     g.setColour(term::toColor(colours.text));
     g.setFont(makeFont(nameFontSize));
-    g.drawText(describeHost(host.host), nameLine);
+    g.drawText(describeHost(note.host), nameLine);
 
     g.setFont(makeFont(detailFontSize));
-    g.drawText(host.reason, area);
+    const auto measure = [&g](const std::string& text) { return g.measureText(text); };
+
+    for (const auto& line: term::wrapTextToWidth(note.text, area.w, measure))
+        g.drawText(line, area.removeFromTop(hostNoteDetailLineHeight));
 }
 
 void OverviewList::mouseDown(const UI::MouseEvent& event)
@@ -360,7 +368,7 @@ void OverviewList::openItemAt(UI::Point position)
 
     const auto& item = items[*index];
 
-    if (item.kind != OverviewItemKind::UnreachableHostRow)
+    if (item.kind != OverviewItemKind::HostNoteRow)
         onOpenSession(item.session);
 }
 
@@ -404,7 +412,7 @@ void OverviewPanel::openBestMatch()
 {
     for (const auto& item: content.itemsFromTheBottom)
     {
-        if (item.kind != OverviewItemKind::UnreachableHostRow)
+        if (item.kind != OverviewItemKind::HostNoteRow)
         {
             list.onOpenSession(item.session);
             return;

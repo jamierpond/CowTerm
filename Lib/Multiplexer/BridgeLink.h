@@ -12,8 +12,12 @@ namespace term
 {
 enum class BridgeFailureKind
 {
-    // The machine's name did not resolve to an address (getaddrinfo failed).
+    // The machine's name did not resolve to an address (getaddrinfo failed),
+    // and it has no saved address to try.
     NameNotFound,
+
+    // The name did not resolve, and the saved address did not answer either.
+    NameNotFoundAndSavedAddressFailed,
     Other
 };
 
@@ -42,6 +46,10 @@ public:
 
     // The link never came up, or went down, and why. onDisconnected follows.
     std::function<void(const BridgeFailure& failure)> onFailed = [](const BridgeFailure&) {};
+
+    // The name did not resolve and the link dialled the machine's saved
+    // address instead; comes before onReady.
+    eacp::Callback onReachedBySavedAddress = [] {};
 
     // Any bytes at all arrived from the bridge: the link is not stalled.
     eacp::Callback onBytesReceived = [] {};

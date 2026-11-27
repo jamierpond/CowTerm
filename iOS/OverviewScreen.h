@@ -53,9 +53,7 @@ private:
     void paintItem(eacp::UI::Graphics& g, const OverviewItem& item, eacp::UI::Rect bounds);
     void showPressAt(eacp::UI::Point position);
     void clearPress();
-    void paintUnreachableHost(eacp::UI::Graphics& g,
-                              const UnreachableHost& host,
-                              eacp::UI::Rect bounds);
+    void paintHostNote(eacp::UI::Graphics& g, const HostNote& note, eacp::UI::Rect bounds);
 
     std::vector<OverviewItem> items;
     term::AppConfig hostColourConfig;

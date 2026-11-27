@@ -15,8 +15,8 @@ simulator_name="CowTerm Name Failures"
 device_type="iPhone 17e"
 runtime=$(xcrun simctl list runtimes | grep -o 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]*' | sort -V | tail -1)
 settle_seconds=4
-overview_states="every-name-no-network every-name-tailscale-off every-name-tailscale-on some-names-tailscale-on some-names-tailscale-off"
-pane_states="every-name-tailscale-off every-name-tailscale-on some-names-tailscale-on"
+overview_states="every-name-no-network every-name-tailscale-off every-name-tailscale-on some-names-tailscale-on some-names-tailscale-off every-name-and-saved-address-tailscale-on some-names-saved-addresses"
+pane_states="every-name-tailscale-off every-name-tailscale-on some-names-tailscale-on every-name-and-saved-address-tailscale-on"
 mkdir -p "$output_dir"
 
 if ! xcrun simctl list devices | grep -q "$simulator_name ("; then

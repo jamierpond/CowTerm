@@ -22,6 +22,7 @@ OverviewInputs makeOverviewInputs(const term::phone::OverviewReport& report,
     inputs.lastOpeningOnPhone = [&openings](const std::string& rowKey)
     { return openings.getLastOpeningMilliseconds(rowKey); };
     inputs.sessions = report.sessions;
+    inputs.hostsReachedBySavedAddress = report.hostsReachedBySavedAddress;
     inputs.hostCount = report.hostCount;
     inputs.nowMilliseconds = report.nowMillisecondsSinceEpoch;
 

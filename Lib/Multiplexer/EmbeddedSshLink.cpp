@@ -204,12 +204,14 @@ class SshSessionRunner
 public:
     SshSessionRunner(EmbeddedSshConnection& connectionToUse,
                      SshSessionRequest request,
-                     std::function<void(std::string)> onBytesToUse)
+                     std::function<void(std::string)> onBytesToUse,
+                     std::function<void()> onReachedBySavedAddressToUse)
         : connection(connectionToUse)
         , destination(std::move(request.destination))
         , credentials(std::move(request.credentials))
         , remoteCommand(std::move(request.remoteCommand))
         , onBytes(std::move(onBytesToUse))
+        , onReachedBySavedAddress(std::move(onReachedBySavedAddressToUse))
     {
     }
 
@@ -243,22 +245,59 @@ public:
     }
 
 private:
+    // The name (or address) first; its saved address only when it does not resolve.
     std::optional<std::string> connectSocket()
+    {
+        const auto& name = getAddressToDial(destination);
+        auto addresses = ResolvedAddresses {};
+        const auto resolved = resolveAddresses(name, 0, addresses);
+
+        if (resolved == 0)
+            return connectToAnyOf(addresses, name);
+
+        const auto nameFailure = "ssh: Could not resolve hostname " + name + ": " + ::gai_strerror(resolved);
+
+        if (destination.savedAddress.empty())
+        {
+            failureKind = BridgeFailureKind::NameNotFound;
+            return nameFailure;
+        }
+
+        return connectToSavedAddress(nameFailure);
+    }
+
+    std::optional<std::string> connectToSavedAddress(const std::string& nameFailure)
+    {
+        const auto& saved = destination.savedAddress;
+        auto addresses = ResolvedAddresses {};
+        const auto resolved = resolveAddresses(saved, AI_NUMERICHOST, addresses);
+        auto failure = std::optional<std::string> {"ssh: " + saved + " is not an IP address"};
+
+        if (resolved == 0)
+            failure = connectToAnyOf(addresses, saved);
+
+        if (!failure)
+        {
+            onReachedBySavedAddress();
+            return std::nullopt;
+        }
+
+        failureKind = BridgeFailureKind::NameNotFoundAndSavedAddressFailed;
+        return nameFailure + "; the saved address failed too: " + *failure;
+    }
+
+    int resolveAddresses(const std::string& nameOrAddress, int extraFlags, ResolvedAddresses& addresses) const
     {
         auto hints = addrinfo {};
         hints.ai_family = AF_UNSPEC;
         hints.ai_socktype = SOCK_STREAM;
-        auto addresses = ResolvedAddresses {};
+        hints.ai_flags = extraFlags;
         const auto port = std::to_string(destination.port);
-        const auto resolved =
-            ::getaddrinfo(getAddressToDial(destination).c_str(), port.c_str(), &hints, &addresses.first);
+        return ::getaddrinfo(nameOrAddress.c_str(), port.c_str(), &hints, &addresses.first);
+    }
 
-        if (resolved != 0)
-        {
-            failureKind = BridgeFailureKind::NameNotFound;
-            return "ssh: Could not resolve hostname " + getAddressToDial(destination) + ": " + ::gai_strerror(resolved);
-        }
-
+    std::optional<std::string> connectToAnyOf(const ResolvedAddresses& addresses, const std::string& dialled)
+    {
         auto lastError = std::string {timedOut};
 
         for (auto* address = addresses.first; address != nullptr; address = address->ai_next)
@@ -269,7 +308,7 @@ private:
                 return std::nullopt;
         }
 
-        return "ssh: connect to host " + getAddressToDial(destination) + " port " + port + ": " + lastError;
+        return "ssh: connect to host " + dialled + " port " + std::to_string(destination.port) + ": " + lastError;
     }
 
     std::optional<std::string> connectToAddress(const addrinfo& address)
@@ -347,19 +386,19 @@ private:
         auto knownHosts = readKnownHosts();
         const auto typeMask = LIBSSH2_KNOWNHOST_TYPE_PLAIN | LIBSSH2_KNOWNHOST_KEYENC_RAW | keyType->knownHostType;
         const auto check = libssh2_knownhost_checkp(
-            knownHosts.get(), getAddressToDial(destination).c_str(), destination.port, key, keyLength, typeMask, nullptr);
+            knownHosts.get(), getKnownHostsName(destination).c_str(), destination.port, key, keyLength, typeMask, nullptr);
 
         if (check == LIBSSH2_KNOWNHOST_CHECK_MATCH)
             return std::nullopt;
 
         if (check == LIBSSH2_KNOWNHOST_CHECK_MISMATCH)
         {
-            return "ssh: the " + std::string {keyType->name} + " host key for " + getAddressToDial(destination)
+            return "ssh: the " + std::string {keyType->name} + " host key for " + getKnownHostsName(destination)
                    + " has changed since " + credentials.knownHostsPath + " recorded it\n"
                    + hostKeyVerificationFailed;
         }
 
-        return "ssh: no " + std::string {keyType->name} + " host key is known for " + getAddressToDial(destination)
+        return "ssh: no " + std::string {keyType->name} + " host key is known for " + getKnownHostsName(destination)
                + " in " + credentials.knownHostsPath + "\n" + hostKeyVerificationFailed;
     }
 
@@ -576,6 +615,7 @@ private:
     SshCredentials credentials;
     std::string remoteCommand;
     std::function<void(std::string)> onBytes;
+    std::function<void()> onReachedBySavedAddress;
     int socketHandle = -1;
     SessionHandle session;
     ChannelHandle channel;
@@ -586,6 +626,7 @@ private:
 };
 
 constexpr auto nameAndAddressSeparator = '=';
+constexpr auto savedAddressSeparator = '|';
 
 bool isPortInRange(int port)
 {
@@ -640,6 +681,20 @@ bool takeAddressFromTheHost(SshDestination& destination)
     return !destination.address.empty();
 }
 
+// Moves "|savedAddress" off the end of the host; false when the separator is
+// there with nothing after it.
+bool takeSavedAddressFromTheEnd(SshDestination& destination)
+{
+    const auto separator = destination.host.find(savedAddressSeparator);
+
+    if (separator == std::string::npos)
+        return true;
+
+    destination.savedAddress = destination.host.substr(separator + 1);
+    destination.host.resize(separator);
+    return !destination.savedAddress.empty();
+}
+
 std::string& findTextThatEndsWithThePort(SshDestination& destination)
 {
     if (destination.address.empty())
@@ -657,6 +712,9 @@ std::optional<SshDestination> parseSshDestination(const std::string& text)
         return std::nullopt;
 
     auto destination = SshDestination {.user = text.substr(0, at), .host = text.substr(at + 1)};
+
+    if (!takeSavedAddressFromTheEnd(destination))
+        return std::nullopt;
 
     if (!takeAddressFromTheHost(destination))
         return std::nullopt;
@@ -678,6 +736,11 @@ const std::string& getAddressToDial(const SshDestination& destination)
     return destination.address;
 }
 
+const std::string& getKnownHostsName(const SshDestination& destination)
+{
+    return getAddressToDial(destination);
+}
+
 EmbeddedSshLink::EmbeddedSshLink(const SshDestination& destination,
                                  const SshCredentials& credentials,
                                  const std::string& remoteCommand)
@@ -694,10 +757,24 @@ EmbeddedSshLink::EmbeddedSshLink(const SshDestination& destination,
                            });
     };
 
+    auto deliverReachedBySavedAddress = [guard, this]
+    {
+        Threads::callAsync([guard, this]
+                           {
+                               if (!guard.expired())
+                                   onReachedBySavedAddress();
+                           });
+    };
+
     auto worker = std::thread(
-        [shared = connection, request = SshSessionRequest {destination, credentials, remoteCommand}, deliverBytes, guard, this]
+        [shared = connection,
+         request = SshSessionRequest {destination, credentials, remoteCommand},
+         deliverBytes,
+         deliverReachedBySavedAddress,
+         guard,
+         this]
         {
-            auto ending = SshSessionRunner {*shared, request, deliverBytes}.run();
+            auto ending = SshSessionRunner {*shared, request, deliverBytes, deliverReachedBySavedAddress}.run();
 
             if (shared->isStopping())
                 return;

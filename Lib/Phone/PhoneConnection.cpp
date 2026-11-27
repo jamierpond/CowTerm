@@ -249,7 +249,7 @@ std::string PhoneConnection::describeShownHostNameFailure(const PhoneNetworkFact
 {
     const auto& shown = getShownRemoteHost();
 
-    if (shown.getStatus() != RemoteHost::Status::Unreachable || shown.getFailureKind() != BridgeFailureKind::NameNotFound)
+    if (shown.getStatus() != RemoteHost::Status::Unreachable || !isNameFailure(shown.getFailureKind()))
         return {};
 
     const auto report = overview.buildReport();
@@ -259,7 +259,8 @@ std::string PhoneConnection::describeShownHostNameFailure(const PhoneNetworkFact
         kinds.push_back(unreachable.kind);
 
     return describeShownHostNameFailing(remote::getHostLabel(shown.getHost()),
-                                        {facts, isEveryHostFailingByName(kinds, report.hostCount)});
+                                        shown.getFailureKind(),
+                                        findNameFailureSituation(facts, kinds, report.hostCount));
 }
 
 void PhoneConnection::setPaneShownLastTime(const PaneOnHostId& pane)

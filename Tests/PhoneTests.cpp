@@ -152,6 +152,28 @@ auto pairedHostWithAnAddressKeepsItsName = test("PhoneSettings/pairedHostWithAnA
     }
 };
 
+auto pairedHostsKeepTheirSavedAddresses = test("PhoneSettings/pairedHostsKeepTheirSavedAddresses") = []
+{
+    const auto hosts = joinPairedHosts("jamiepond@tamby=jamies-mac-mini.tail8acf23.ts.net|100.101.7.9\n"
+                                       "jamiepond@macprorack|100.64.0.7\n"
+                                       "jamie@thinkpad\n");
+    const auto settings = parsePhoneSettings({"--destination", hosts}, makeEnvironment({}), {});
+    constexpr auto pairedHostCount = std::size_t {3};
+
+    check(settings && settings->overviewDestinations.size() == pairedHostCount);
+
+    if (settings && settings->overviewDestinations.size() == pairedHostCount)
+    {
+        const auto& destinations = settings->overviewDestinations;
+        check(getHostName(destinations[0]) == "tamby");
+        check(getAddressToDial(destinations[0]) == "jamies-mac-mini.tail8acf23.ts.net");
+        check(destinations[0].savedAddress == "100.101.7.9");
+        check(getAddressToDial(destinations[1]) == "macprorack");
+        check(destinations[1].savedAddress == "100.64.0.7");
+        check(destinations[2].savedAddress.empty(), "a host pairing found no address for has no fallback");
+    }
+};
+
 auto hostIsNamedWithoutItsUser = test("PhoneSettings/hostIsNamedWithoutItsUser") = []
 {
     const auto settings = parsePhoneSettings({"--destination", "jamiepond@macprorack"}, makeEnvironment({}), {});

@@ -15,7 +15,9 @@ inline constexpr int defaultSshPort = 22;
 
 // Where to ssh: "user@host", "user@host:port", or "user@host=address[:port]"
 // for a machine known by one name and reached at another address
-// ("jamiepond@tamby=jamies-mac-mini.tail8acf23.ts.net").
+// ("jamiepond@tamby=jamies-mac-mini.tail8acf23.ts.net"). Any of these may end
+// in "|savedAddress", the machine's Tailscale IP address that pairing saved
+// ("jamiepond@tamby=jamies-mac-mini.tail8acf23.ts.net|100.101.7.9").
 struct SshDestination
 {
     std::string user;
@@ -26,6 +28,11 @@ struct SshDestination
 
     // What to dial and check the host key against; empty dials the name.
     std::string address;
+
+    // Dialled, on the same port, only when the name or address above does not
+    // resolve; the host key is still checked under that name or address.
+    // Empty: no second try.
+    std::string savedAddress;
 };
 
 // Empty when text has no user, no host, or a port that is not a number.
@@ -33,6 +40,11 @@ std::optional<SshDestination> parseSshDestination(const std::string& text);
 
 // The address when there is one, else the name.
 const std::string& getAddressToDial(const SshDestination& destination);
+
+// The name the host key is looked up under in known_hosts: always the address
+// to dial, never the saved address, so a second try accepts only the key
+// already trusted for the machine.
+const std::string& getKnownHostsName(const SshDestination& destination);
 
 // What the link authenticates and checks the host with. The app reads these
 // at its edge; the link never looks at the environment or the home folder.

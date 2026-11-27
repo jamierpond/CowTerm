@@ -15,14 +15,30 @@ using namespace term::phone;
 
 namespace
 {
-constexpr auto everyNameFailing = true;
-constexpr auto someNamesFailing = false;
 constexpr auto twoHosts = 2;
+constexpr auto name = BridgeFailureKind::NameNotFound;
+constexpr auto nameAndSaved = BridgeFailureKind::NameNotFoundAndSavedAddressFailed;
+constexpr auto other = BridgeFailureKind::Other;
+const auto everyNameFailing = std::vector {name, name};
+const auto everyNameAndSavedAddressFailing = std::vector {name, nameAndSaved};
+const auto oneNameFailing = std::vector {name};
 
 const auto noNetwork = PhoneNetworkFacts {.hasUsableNetworkPath = false, .hasTailscaleAddress = false};
 const auto noNetworkButTailscaleAddress = PhoneNetworkFacts {.hasUsableNetworkPath = false, .hasTailscaleAddress = true};
 const auto tailscaleOff = PhoneNetworkFacts {.hasUsableNetworkPath = true, .hasTailscaleAddress = false};
 const auto tailscaleOn = PhoneNetworkFacts {.hasUsableNetworkPath = true, .hasTailscaleAddress = true};
+
+NameFailureCause findCause(const PhoneNetworkFacts& facts, const std::vector<BridgeFailureKind>& kinds)
+{
+    return findNameFailureCause(findNameFailureSituation(facts, kinds, twoHosts));
+}
+
+std::string describeShownTamby(BridgeFailureKind kind,
+                               const PhoneNetworkFacts& facts,
+                               const std::vector<BridgeFailureKind>& kinds)
+{
+    return describeShownHostNameFailing("tamby", kind, findNameFailureSituation(facts, kinds, twoHosts));
+}
 
 bool contains(const std::string& text, const std::string& part)
 {
@@ -48,63 +64,82 @@ bool isTailscaleIpv6Text(const std::string& text)
 
 auto noNetworkComesFirst = test("NameFailureDiagnosis/noNetworkComesFirst") = []
 {
-    check(findNameFailureCause({noNetwork, everyNameFailing}) == NameFailureCause::NoNetwork);
-    check(findNameFailureCause({noNetwork, someNamesFailing}) == NameFailureCause::NoNetwork);
-    check(findNameFailureCause({noNetworkButTailscaleAddress, everyNameFailing}) == NameFailureCause::NoNetwork,
+    check(findCause(noNetwork, everyNameFailing) == NameFailureCause::NoNetwork);
+    check(findCause(noNetwork, oneNameFailing) == NameFailureCause::NoNetwork);
+    check(findCause(noNetworkButTailscaleAddress, everyNameFailing) == NameFailureCause::NoNetwork,
           "a Tailscale address without a network path is still no network");
 };
 
 auto noTailscaleAddressMeansTailscaleIsOff = test("NameFailureDiagnosis/noTailscaleAddressMeansTailscaleIsOff") = []
 {
-    check(findNameFailureCause({tailscaleOff, everyNameFailing}) == NameFailureCause::TailscaleOff);
-    check(findNameFailureCause({tailscaleOff, someNamesFailing}) == NameFailureCause::TailscaleOff);
+    check(findCause(tailscaleOff, everyNameFailing) == NameFailureCause::TailscaleOff);
+    check(findCause(tailscaleOff, oneNameFailing) == NameFailureCause::TailscaleOff);
+    check(findCause(tailscaleOff, everyNameAndSavedAddressFailing) == NameFailureCause::TailscaleOff);
 };
 
 auto tailscaleOnWithEveryNameFailingIsItsNameLookup = test("NameFailureDiagnosis/tailscaleOnWithEveryNameFailingIsItsNameLookup") = []
 {
-    check(findNameFailureCause({tailscaleOn, everyNameFailing}) == NameFailureCause::TailscaleNotTurningNamesIntoAddresses);
-    check(findNameFailureCause({tailscaleOn, someNamesFailing}) == NameFailureCause::OnlySomeNamesNotFound);
+    check(findCause(tailscaleOn, everyNameFailing) == NameFailureCause::TailscaleNotTurningNamesIntoAddresses);
+    check(findCause(tailscaleOn, oneNameFailing) == NameFailureCause::OnlySomeNamesNotFound);
+};
+
+auto savedAddressesFailingTooMeansTailscaleIsNotReachingThem = test("NameFailureDiagnosis/savedAddressesFailingTooMeansTailscaleIsNotReachingThem") = []
+{
+    check(findCause(tailscaleOn, everyNameAndSavedAddressFailing) == NameFailureCause::TailscaleNotReachingMachines,
+          "the saved addresses were tried before blaming the name lookup");
 };
 
 auto everyHostFailingByNameNeedsEveryHost = test("NameFailureDiagnosis/everyHostFailingByNameNeedsEveryHost") = []
 {
-    constexpr auto name = BridgeFailureKind::NameNotFound;
-    constexpr auto other = BridgeFailureKind::Other;
+    const auto isEveryHostFailing = [](const std::vector<BridgeFailureKind>& kinds, int hostCount)
+    { return findNameFailureSituation(tailscaleOn, kinds, hostCount).isEveryHostFailingByName; };
 
-    check(isEveryHostFailingByName({name, name}, twoHosts));
-    check(!isEveryHostFailingByName({name}, twoHosts), "one host still answers or is connecting");
-    check(!isEveryHostFailingByName({name, other}, twoHosts), "one host failed some other way");
-    check(!isEveryHostFailingByName({}, 0), "no hosts set up is not a name failure");
+    check(isEveryHostFailing({name, name}, twoHosts));
+    check(isEveryHostFailing({name, nameAndSaved}, twoHosts), "a saved address failing too is still a name failure");
+    check(!isEveryHostFailing({name}, twoHosts), "one host still answers or is connecting");
+    check(!isEveryHostFailing({name, other}, twoHosts), "one host failed some other way");
+    check(!isEveryHostFailing({}, 0), "no hosts set up is not a name failure");
 };
 
 auto everyNameFailingSaysWhatWasFound = test("NameFailureDiagnosis/everyNameFailingSaysWhatWasFound") = []
 {
     const auto opening = std::string {"None of your machines could be found by name.\n"};
+    const auto describe = [](const PhoneNetworkFacts& facts, const std::vector<BridgeFailureKind>& kinds)
+    { return describeEveryNameFailing(findNameFailureSituation(facts, kinds, twoHosts)); };
 
-    check(describeEveryNameFailing(noNetwork)
+    check(describe(noNetwork, everyNameFailing)
           == opening + "This phone is not connected to any network. Connect it to Wi-Fi or mobile data.");
-    check(describeEveryNameFailing(tailscaleOff)
+    check(describe(tailscaleOff, everyNameFailing)
           == opening + "Tailscale is off on this phone. Open Tailscale and switch it on.");
-    check(describeEveryNameFailing(tailscaleOn)
+    check(describe(tailscaleOn, everyNameFailing)
           == opening
                  + "Tailscale is on, but it is not turning machine names into addresses. Switching Tailscale off "
                    "and on again usually fixes this.");
+    check(describe(tailscaleOn, everyNameAndSavedAddressFailing)
+          == "None of your machines could be found by name or at their saved addresses.\nTailscale is on, but it "
+             "is not reaching your machines. Switching Tailscale off and on again usually fixes this. Pairing "
+             "again updates a changed address.");
 };
 
 auto oneNameFailingIsShort = test("NameFailureDiagnosis/oneNameFailingIsShort") = []
 {
-    check(describeOneNameFailing(tailscaleOn) == "Its name was not found.");
-    check(describeOneNameFailing(tailscaleOff) == "Its name was not found; Tailscale is off.");
-    check(describeOneNameFailing(noNetwork) == "Its name was not found; no network.");
+    check(describeOneNameFailing(name, tailscaleOn) == "Its name was not found.");
+    check(describeOneNameFailing(name, tailscaleOff) == "Its name was not found; Tailscale is off.");
+    check(describeOneNameFailing(name, noNetwork) == "Its name was not found; no network.");
+    check(describeOneNameFailing(nameAndSaved, tailscaleOn)
+          == "Not found by name or at its saved address. Pairing again updates a changed address.");
+    check(describeOneNameFailing(nameAndSaved, tailscaleOff)
+          == "Not found by name or at its saved address; Tailscale is off.");
 };
 
 auto shownHostNoteNamesTheHost = test("NameFailureDiagnosis/shownHostNoteNamesTheHost") = []
 {
-    check(describeShownHostNameFailing("tamby", {tailscaleOn, someNamesFailing}) == "tamby could not be found by name.");
-    check(describeShownHostNameFailing("tamby", {tailscaleOff, someNamesFailing})
+    check(describeShownTamby(name, tailscaleOn, oneNameFailing) == "tamby could not be found by name.");
+    check(describeShownTamby(name, tailscaleOff, oneNameFailing)
           == "tamby could not be found by name. Tailscale is off on this phone. Open Tailscale and switch it on.");
-    check(contains(describeShownHostNameFailing("tamby", {tailscaleOn, everyNameFailing}),
-                   "not turning machine names into addresses"));
+    check(contains(describeShownTamby(name, tailscaleOn, everyNameFailing), "not turning machine names into addresses"));
+    check(describeShownTamby(nameAndSaved, tailscaleOn, {nameAndSaved})
+          == "tamby could not be found by name or at its saved address. Pairing again updates a changed address.");
 };
 
 auto tailscaleIpv4RangeIsOneHundredSixtyFourSlashTen = test("TailscaleAddress/ipv4RangeIs100_64Slash10") = []
