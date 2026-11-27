@@ -132,7 +132,7 @@ void PhonePaneBinding::showStoredScreenDescription()
     }
 
     screen.setPaneDescription(pane);
-    screen.setLinkStatus({linkState, pictureTakenAt});
+    screen.setLinkStatus(makeLinkStatus());
 }
 
 // A picture stays as it was when the link stopped being live, so its age
@@ -145,7 +145,20 @@ void PhonePaneBinding::showLinkState(PhoneLinkState state)
     if (wasLive || linkState == LinkState::Live)
         pictureTakenAt = std::chrono::steady_clock::now();
 
-    screen.setLinkStatus({linkState, pictureTakenAt});
+    screen.setLinkStatus(makeLinkStatus());
+}
+
+// An unreachable host whose name did not resolve says why on the pane.
+LinkStatus PhonePaneBinding::makeLinkStatus() const
+{
+    auto status = LinkStatus {};
+    status.state = linkState;
+    status.pictureTakenAt = pictureTakenAt;
+
+    if (linkState == LinkState::Unreachable)
+        status.explanation = phone.describeShownHostNameFailure();
+
+    return status;
 }
 
 // The launch's own choice, or a row opened from the overview, is put on the

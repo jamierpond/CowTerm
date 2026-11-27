@@ -145,7 +145,7 @@ public:
         , link(arguments.destination, credentials, bridgeCommand)
     {
         link.onReady = [this] { handleReady(); };
-        link.onFailed = [this](const std::string& reason) { handleLinkFailed(reason); };
+        link.onFailed = [this](const term::BridgeFailure& failure) { handleLinkFailed(failure.reason); };
         link.onMessage = [this](const std::string& body) { handleMessage(body); };
     }
 

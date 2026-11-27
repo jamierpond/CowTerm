@@ -365,3 +365,30 @@ auto paneScreenKeepsAskingForActivity = test("PhoneOverview/paneScreenKeepsAskin
 
     check(reportsUnderPaneScreen > before);
 };
+
+auto shownHostWhoseNameFailedSaysSoOnThePane = test("PhoneLinkState/shownHostWhoseNameFailedSaysSoOnThePane") = []
+{
+    const auto nameNotFound = BridgeFailure {BridgeFailureKind::NameNotFound, "unreachable (ssh: Could not resolve hostname)"};
+    const auto tailscaleOn = PhoneNetworkFacts {.hasUsableNetworkPath = true, .hasTailscaleAddress = true};
+    auto shown = ShownOverview {};
+    openRackSession(shown);
+
+    check(shown.phone.connection.describeShownHostNameFailure(tailscaleOn).empty(), "a live host has no note");
+
+    shown.phone.factory.getLinkFor(rack).failTransport(nameNotFound);
+    check(shown.phone.connection.describeShownHostNameFailure(tailscaleOn) == "macprorack could not be found by name.",
+          "the other host still answers, so nothing is said about Tailscale");
+
+    shown.phone.factory.getLinkFor(laptop).failTransport(nameNotFound);
+    const auto everyNameFailing = shown.phone.connection.describeShownHostNameFailure(tailscaleOn);
+    check(everyNameFailing.starts_with("macprorack could not be found by name. Tailscale is on, but"));
+};
+
+auto shownHostFailingOtherwiseHasNoNote = test("PhoneLinkState/shownHostFailingOtherwiseHasNoNote") = []
+{
+    auto shown = ShownOverview {};
+    openRackSession(shown);
+    shown.phone.factory.getLinkFor(rack).failTransport("unreachable (ssh: connect to host macprorack port 22: Operation timed out)");
+
+    check(shown.phone.connection.describeShownHostNameFailure({}).empty());
+};

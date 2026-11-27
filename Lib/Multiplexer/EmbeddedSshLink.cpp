@@ -110,6 +110,7 @@ struct SessionEnding
 {
     int exitCode = sshFailedExitCode;
     std::string errorOutput;
+    BridgeFailureKind kind = BridgeFailureKind::Other;
 };
 
 struct HostKeyType
@@ -235,7 +236,7 @@ public:
                 return {};
 
             if (auto failure = (this->*step)())
-                return {sshFailedExitCode, std::move(*failure)};
+                return {sshFailedExitCode, std::move(*failure), failureKind};
         }
 
         return pumpChannel();
@@ -253,7 +254,10 @@ private:
             ::getaddrinfo(getAddressToDial(destination).c_str(), port.c_str(), &hints, &addresses.first);
 
         if (resolved != 0)
+        {
+            failureKind = BridgeFailureKind::NameNotFound;
             return "ssh: Could not resolve hostname " + getAddressToDial(destination) + ": " + ::gai_strerror(resolved);
+        }
 
         auto lastError = std::string {timedOut};
 
@@ -531,7 +535,9 @@ private:
     void loseConnection()
     {
         if (!ending)
-            ending = SessionEnding {sshFailedExitCode, "Connection to " + destination.host + " closed: " + describeLastError()};
+            ending = SessionEnding {sshFailedExitCode,
+                                   "Connection to " + destination.host + " closed: " + describeLastError(),
+                                   BridgeFailureKind::Other};
     }
 
     void waitForSocketOrWake()
@@ -555,7 +561,7 @@ private:
         libssh2_session_set_blocking(session.get(), 1);
         libssh2_channel_close(channel.get());
         libssh2_channel_wait_closed(channel.get());
-        return {libssh2_channel_get_exit_status(channel.get()), errorOutput};
+        return {libssh2_channel_get_exit_status(channel.get()), errorOutput, BridgeFailureKind::Other};
     }
 
     std::string describeLastError() const
@@ -576,6 +582,7 @@ private:
     std::string unsentBytes;
     std::string errorOutput;
     std::optional<SessionEnding> ending;
+    BridgeFailureKind failureKind = BridgeFailureKind::Other;
 };
 
 constexpr auto nameAndAddressSeparator = '=';
@@ -698,7 +705,7 @@ EmbeddedSshLink::EmbeddedSshLink(const SshDestination& destination,
             Threads::callAsync([guard, this, ending = std::move(ending)]
                                {
                                    if (!guard.expired())
-                                       handleEnd(ending.exitCode, ending.errorOutput);
+                                       handleEnd(ending.exitCode, ending.errorOutput, ending.kind);
                                });
         });
 
@@ -721,11 +728,11 @@ void EmbeddedSshLink::stopTransport()
     connection->stop();
 }
 
-void EmbeddedSshLink::handleEnd(int exitCode, const std::string& errorOutput)
+void EmbeddedSshLink::handleEnd(int exitCode, const std::string& errorOutput, BridgeFailureKind kind)
 {
     if (hasFinished())
         return;
 
-    fail(describeBridgeFailure(getHost(), exitCode, errorOutput));
+    fail(BridgeFailure {kind, describeBridgeFailure(getHost(), exitCode, errorOutput)});
 }
 } // namespace term

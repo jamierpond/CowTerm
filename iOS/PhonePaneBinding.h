@@ -26,6 +26,7 @@ public:
 
 private:
     void showLinkState(term::phone::PhoneLinkState state);
+    LinkStatus makeLinkStatus() const;
     void showChosenPane(const term::phone::ChosenPane& chosen);
     void switchToPane(int paneIndex);
     void showStoredScreenDescription();

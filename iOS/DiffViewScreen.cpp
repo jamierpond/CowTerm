@@ -2,6 +2,7 @@
 
 #include "Multiplexer/RemoteLocation.h"
 #include "Multiplexer/TextLayout.h"
+#include "WrappedText.h"
 
 #include <eacp/Core/Utils/Logging.h>
 
@@ -94,15 +95,7 @@ void DiffViewChrome::paintSentence(UI::Graphics& g, Rect pane)
 
     g.setFont(makeFont(sentenceFontSize));
     g.setColour(term::toColor(theme.ansi[ansiYellow]));
-    const auto area = pane.inset(sidePadding, 0.0f);
-    const auto measure = [&g](const std::string& text) { return g.measureText(text); };
-    const auto lines = term::wrapTextToWidth(sentence, area.w, measure);
-    const auto sentenceHeight = sentenceLineHeight * static_cast<float>(lines.size());
-    auto lineBounds = area;
-    lineBounds.removeFromTop((lineBounds.h - sentenceHeight) / 2.0f);
-
-    for (const auto& line: lines)
-        g.drawText(line, lineBounds.removeFromTop(sentenceLineHeight), UI::Justification::Centred);
+    drawWrappedTextCentred(g, sentence, pane.inset(sidePadding, 0.0f), sentenceLineHeight);
 }
 
 // The keyboard button raises the keyboard; the rest of the bar closes dv.

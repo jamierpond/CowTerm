@@ -109,6 +109,7 @@ private:
     void answerPrompt(const PermissionPrompt& drawnFor, int optionNumber);
     float calculatePromptButtonsHeight() const;
     void showLinkStateOnPane();
+    void showLinkNote();
 
     term::Theme theme;
     PaneDescription pane;
@@ -126,6 +127,7 @@ private:
     BottomBar bottomBar {theme};
 
     std::unique_ptr<HostedComponent<NewLinesPill>> pill;
+    std::unique_ptr<HostedComponent<LinkNote>> linkNote;
 
     eacp::UI::ComponentHost promptHost;
     PromptButtons promptButtons {theme};

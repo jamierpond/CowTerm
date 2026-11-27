@@ -98,13 +98,18 @@ void BridgeLink::acceptHello(const bridge::BridgeHello& hello)
 
 void BridgeLink::fail(const std::string& reason)
 {
+    fail(BridgeFailure {BridgeFailureKind::Other, reason});
+}
+
+void BridgeLink::fail(const BridgeFailure& failure)
+{
     if (finished)
         return;
 
     finished = true;
     connected = false;
     stopTransport();
-    onFailed(reason);
+    onFailed(failure);
     onDisconnected();
 }
 } // namespace term

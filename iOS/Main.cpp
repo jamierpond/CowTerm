@@ -92,6 +92,7 @@ struct LaunchOptions
     std::string projectToOpen;
     std::string searchQuery;
     cowterm::mobile::LinkState linkState = cowterm::mobile::LinkState::Live;
+    cowterm::mobile::SampleNameFailure sampleNameFailure = cowterm::mobile::SampleNameFailure::None;
     int paneCount = samplePaneCount;
     std::optional<term::phone::PhoneSettings> phoneSettings;
 };
@@ -108,6 +109,9 @@ std::optional<cowterm::mobile::LinkState> parseLinkState(std::string_view name)
 
     if (name == "stalled")
         return LinkState::Stalled;
+
+    if (name == "unreachable")
+        return LinkState::Unreachable;
 
     return std::nullopt;
 }
@@ -158,6 +162,7 @@ void applyLaunchValue(LaunchOptions& options, std::string_view argument)
     constexpr auto openProjectPrefix = std::string_view {"--open-project="};
     constexpr auto searchPrefix = std::string_view {"--search="};
     constexpr auto diffViewStepsPrefix = std::string_view {"--diff-view-steps="};
+    constexpr auto sampleNameFailurePrefix = std::string_view {"--sample-name-failure="};
 
     if (argument.starts_with(linkPrefix))
     {
@@ -175,6 +180,12 @@ void applyLaunchValue(LaunchOptions& options, std::string_view argument)
     else if (argument.starts_with(diffViewStepsPrefix))
     {
         options.diffViewSteps = cowterm::mobile::parseDiffViewLaunchSteps(argument.substr(diffViewStepsPrefix.size()));
+    }
+    else if (argument.starts_with(sampleNameFailurePrefix))
+    {
+        const auto name = argument.substr(sampleNameFailurePrefix.size());
+        options.sampleNameFailure =
+            cowterm::mobile::parseSampleNameFailure(name).value_or(options.sampleNameFailure);
     }
     else if (argument.starts_with(searchPrefix))
     {
@@ -373,7 +384,14 @@ struct CowTermMobileApp
     {
         auto pane = makeSamplePaneDescription(launchOptions.paneCount);
         screen.setPaneDescription(pane);
-        screen.setLinkStatus({launchOptions.linkState, sampleLinkPictureTime()});
+        auto link = cowterm::mobile::LinkStatus {};
+        link.state = launchOptions.linkState;
+        link.pictureTakenAt = sampleLinkPictureTime();
+
+        if (link.state == cowterm::mobile::LinkState::Unreachable)
+            link.explanation = cowterm::mobile::describeSampleNameFailureOnPane(launchOptions.sampleNameFailure);
+
+        screen.setLinkStatus(link);
 
         screen.actions.onChoosePane = [this, pane](int index) mutable
         {
@@ -547,7 +565,7 @@ struct CowTermMobileApp
         if (!launchOptions.showsSamples)
             return overview.setInputs({});
 
-        overview.setInputs(cowterm::mobile::makeSampleOverviewInputs());
+        overview.setInputs(cowterm::mobile::makeSampleOverviewInputs(launchOptions.sampleNameFailure));
         overview.onOpenSession = [this](const term::overview::OverviewRow& session)
         {
             LOG("overview: open ", session.host, "/", session.sessionName);

@@ -36,6 +36,7 @@ public:
     const std::string& getHost() const { return host; }
     Status getStatus() const { return status; }
     const std::string& getFailureReason() const { return failureReason; }
+    BridgeFailureKind getFailureKind() const { return failureKind; }
     DaemonClient& getDaemon() { return *daemon; }
 
     // The projects found the last time a scan came back; empty before.
@@ -74,7 +75,7 @@ public:
 private:
     void connect();
     void handleConnected();
-    void handleFailed(const std::string& reason);
+    void handleFailed(const BridgeFailure& failure);
     void scheduleReconnect();
     void handleOtherMessage(const std::string& verb, const std::string& body);
     void readScanResult(const std::string& payload);
@@ -86,6 +87,7 @@ private:
     std::unique_ptr<DaemonClient> daemon;
     Status status = Status::Connecting;
     std::string failureReason;
+    BridgeFailureKind failureKind = BridgeFailureKind::Other;
     std::vector<ProjectDir> lastScan;
     int failedAttempts = 0;
     std::unique_ptr<eacp::Threads::Timer> reconnectTimer;

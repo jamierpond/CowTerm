@@ -2,6 +2,7 @@
 
 #include "Multiplexer/AgeText.h"
 #include "Multiplexer/DataDirectories.h"
+#include "Phone/TailscaleAddress.h"
 
 #include <eacp/Core/Utils/Files.h>
 #include <eacp/Core/Utils/Logging.h>
@@ -179,6 +180,16 @@ PhoneLaunch::PhoneLaunch(PhoneSettings settingsToUse)
 
     if (storedScreen)
         connection.setPaneShownLastTime({storedScreen->host, storedScreen->paneId});
+}
+
+term::phone::PhoneNetworkFacts PhoneLaunch::readNetworkFacts() const
+{
+    return {networkPathWatch.isPathUsable(), term::phone::hasInterfaceWithTailscaleAddress()};
+}
+
+std::string PhoneLaunch::describeShownHostNameFailure() const
+{
+    return connection.describeShownHostNameFailure(readNetworkFacts());
 }
 
 std::optional<PhoneSettings> PhoneLaunch::readSettings(int argc, char* argv[])

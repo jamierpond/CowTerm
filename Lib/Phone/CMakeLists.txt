@@ -7,6 +7,7 @@ add_library(CowTermPhone STATIC
         HeldPane.cpp
         LinkWatch.cpp
         MirroredShell.cpp
+        NameFailureDiagnosis.cpp
         PaneChoice.cpp
         PhoneConnection.cpp
         PhoneOverview.cpp
@@ -14,7 +15,8 @@ add_library(CowTermPhone STATIC
         ProjectSession.cpp
         PushTarget.cpp
         SessionOpenings.cpp
-        StoredScreen.cpp)
+        StoredScreen.cpp
+        TailscaleAddress.cpp)
 
 target_include_directories(CowTermPhone PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(CowTermPhone PUBLIC CowTerm::EmbeddedSsh CowTerm::Multiplexer CowTerm::Push)

@@ -39,6 +39,24 @@ bool isEveryMachineUnreachable(const OverviewInputs& inputs)
     return unreachableCount >= inputs.hostCount;
 }
 
+bool isEveryMachineFailingByName(const OverviewInputs& inputs)
+{
+    auto kinds = std::vector<term::BridgeFailureKind> {};
+
+    for (const auto& host: inputs.unreachableHosts)
+        kinds.push_back(host.kind);
+
+    return term::phone::isEveryHostFailingByName(kinds, inputs.hostCount);
+}
+
+std::string chooseEveryMachineUnreachableBanner(const OverviewInputs& inputs)
+{
+    if (isEveryMachineFailingByName(inputs))
+        return term::phone::describeEveryNameFailing(inputs.networkFacts);
+
+    return everyMachineUnreachableBanner;
+}
+
 std::optional<std::int64_t> findLastUseMilliseconds(const OverviewRow& session, const OverviewInputs& inputs)
 {
     if (session.lastUsedMilliseconds > 0)
@@ -66,11 +84,15 @@ OverviewItem makeSessionItem(OverviewItemKind kind, const OverviewRow& session, 
     return item;
 }
 
-OverviewItem makeUnreachableItem(const UnreachableHost& host)
+OverviewItem makeUnreachableItem(const UnreachableHost& host, const OverviewInputs& inputs)
 {
     auto item = OverviewItem {};
     item.kind = OverviewItemKind::UnreachableHostRow;
     item.unreachable = host;
+
+    if (host.kind == term::BridgeFailureKind::NameNotFound)
+        item.unreachable.reason = term::phone::describeOneNameFailing(inputs.networkFacts);
+
     return item;
 }
 
@@ -114,7 +136,7 @@ std::vector<OverviewItem> listWholeOverview(const OverviewInputs& inputs)
                           { return item.kind == OverviewItemKind::WaitingCard; });
 
     for (const auto& host: inputs.unreachableHosts)
-        items.push_back(makeUnreachableItem(host));
+        items.push_back(makeUnreachableItem(host, inputs));
 
     return items;
 }
@@ -127,7 +149,7 @@ OverviewContent arrangeOverview(const OverviewInputs& inputs)
     if (inputs.hostCount == 0)
         content.banner = noHostsSetUpBanner;
     else if (isEveryMachineUnreachable(inputs))
-        content.banner = everyMachineUnreachableBanner;
+        content.banner = chooseEveryMachineUnreachableBanner(inputs);
     else if (!inputs.query.empty())
         content.itemsFromTheBottom = listSearchResults(inputs);
     else

@@ -12,9 +12,11 @@ namespace cowterm::mobile
 using namespace eacp;
 
 OverviewInputs makeOverviewInputs(const term::phone::OverviewReport& report,
-                                  const term::phone::SessionOpenings& openings)
+                                  const term::phone::SessionOpenings& openings,
+                                  const term::phone::PhoneNetworkFacts& networkFacts)
 {
     auto inputs = OverviewInputs {};
+    inputs.networkFacts = networkFacts;
     inputs.openingUsage = [&openings, now = report.nowMillisecondsSinceEpoch](const std::string& rowKey)
     { return openings.getUsage(rowKey, now); };
     inputs.lastOpeningOnPhone = [&openings](const std::string& rowKey)
@@ -24,7 +26,7 @@ OverviewInputs makeOverviewInputs(const term::phone::OverviewReport& report,
     inputs.nowMilliseconds = report.nowMillisecondsSinceEpoch;
 
     for (const auto& host: report.unreachableHosts)
-        inputs.unreachableHosts.push_back({host.host, host.reason});
+        inputs.unreachableHosts.push_back({host.host, host.reason, host.kind});
 
     return inputs;
 }
@@ -55,8 +57,18 @@ std::map<std::string, HostCounts> countSessionsByHost(const term::phone::Overvie
     return countsByHost;
 }
 
-// One line per host: what the phone can open there, or why it cannot reach it.
-std::string describeHostsAnswering(const term::phone::OverviewReport& report)
+std::string describeYesOrNo(bool isTrue)
+{
+    if (isTrue)
+        return "yes";
+
+    return "no";
+}
+
+// One line per host: what the phone can open there, or why it cannot reach it,
+// then the network facts the overview's words about names come from.
+std::string describeHostsAnswering(const term::phone::OverviewReport& report,
+                                   const term::phone::PhoneNetworkFacts& networkFacts)
 {
     auto text = std::string {};
 
@@ -70,6 +82,8 @@ std::string describeHostsAnswering(const term::phone::OverviewReport& report)
     for (const auto& host: report.unreachableHosts)
         text += "\n  " + host.host + " unreachable: " + host.reason;
 
+    text += "\n  network path usable: " + describeYesOrNo(networkFacts.hasUsableNetworkPath)
+            + ", Tailscale address: " + describeYesOrNo(networkFacts.hasTailscaleAddress);
     return text;
 }
 } // namespace
@@ -86,7 +100,7 @@ void PhoneOverviewBinding::showOn(OverviewScreen& screenToUse)
     screen = screenToUse;
     screenToUse.onOpenSession = [this](const term::overview::OverviewRow& row) { openSession(row); };
     screenToUse.setHostColourConfig(phone.getHostColourConfig());
-    screenToUse.setInputs(makeOverviewInputs(phone.getOverview().buildReport(), phone.getSessionOpenings()));
+    screenToUse.setInputs(makeOverviewInputs(phone.getOverview().buildReport(), phone.getSessionOpenings(), phone.readNetworkFacts()));
     phone.getOverview().setShown(true);
 }
 
@@ -101,7 +115,7 @@ void PhoneOverviewBinding::showReport(const term::phone::OverviewReport& report)
     logHostsAnsweringWhenChanged(report);
 
     if (screen)
-        screen->get().setInputs(makeOverviewInputs(report, phone.getSessionOpenings()));
+        screen->get().setInputs(makeOverviewInputs(report, phone.getSessionOpenings(), phone.readNetworkFacts()));
 
     openNotificationTargetWhenListed(report);
 
@@ -117,7 +131,7 @@ void PhoneOverviewBinding::showReport(const term::phone::OverviewReport& report)
 
 void PhoneOverviewBinding::logHostsAnsweringWhenChanged(const term::phone::OverviewReport& report)
 {
-    auto description = describeHostsAnswering(report);
+    auto description = describeHostsAnswering(report, phone.readNetworkFacts());
 
     if (description == loggedHostsAnswering)
         return;

@@ -223,7 +223,7 @@ OverviewReport PhoneOverview::buildReport() const
         auto* remote = RemoteHosts::find(host);
 
         if (remote != nullptr && remote->getStatus() == RemoteHost::Status::Unreachable)
-            report.unreachableHosts.push_back({host, remote->getFailureReason()});
+            report.unreachableHosts.push_back({host, remote->getFailureReason(), remote->getFailureKind()});
         else if (remote != nullptr && isConnected(*remote))
             answeringHosts.push_back(collectHostPanes(host));
     }

@@ -69,7 +69,7 @@ public:
 private:
     void writeBytes(const std::string& bytes) override;
     void stopTransport() override;
-    void handleEnd(int exitCode, const std::string& errorOutput);
+    void handleEnd(int exitCode, const std::string& errorOutput, BridgeFailureKind kind);
 
     std::shared_ptr<EmbeddedSshConnection> connection;
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);

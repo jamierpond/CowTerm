@@ -23,6 +23,7 @@ eacp_add_app(CowTermMobile
         StoredScreenShell.cpp
         Typing.cpp
         TypingControls.cpp
+        WrappedText.cpp
         ClaudePrompt.cpp
         OutputWatchingShell.cpp
         ScreenAwake-iOS.mm

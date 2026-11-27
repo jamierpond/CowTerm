@@ -245,6 +245,23 @@ std::string PhoneConnection::getFailureReason() const
     return getShownRemoteHost().getFailureReason();
 }
 
+std::string PhoneConnection::describeShownHostNameFailure(const PhoneNetworkFacts& facts) const
+{
+    const auto& shown = getShownRemoteHost();
+
+    if (shown.getStatus() != RemoteHost::Status::Unreachable || shown.getFailureKind() != BridgeFailureKind::NameNotFound)
+        return {};
+
+    const auto report = overview.buildReport();
+    auto kinds = std::vector<BridgeFailureKind> {};
+
+    for (const auto& unreachable: report.unreachableHosts)
+        kinds.push_back(unreachable.kind);
+
+    return describeShownHostNameFailing(remote::getHostLabel(shown.getHost()),
+                                        {facts, isEveryHostFailingByName(kinds, report.hostCount)});
+}
+
 void PhoneConnection::setPaneShownLastTime(const PaneOnHostId& pane)
 {
     paneShownLastTime = pane;

@@ -151,6 +151,7 @@ nano_add_executable(CowTermPaneScreenTests
             ../iOS/PaneScreen.cpp
             ../iOS/PaneScreenChrome.cpp
             ../iOS/TypingControls.cpp
+            ../iOS/WrappedText.cpp
             ../iOS/OutputWatchingShell.cpp
             ../iOS/DiffViewScreen.cpp
             ../iOS/ScreenStack.cpp
@@ -367,6 +368,7 @@ if (TARGET CowTerm::EmbeddedSsh)
     nano_add_executable(CowTermPhoneTests
             SOURCES
                 PhoneTests.cpp
+                NameFailureDiagnosisTests.cpp
                 PhoneConnectionTests.cpp
                 PhoneOverviewTests.cpp
                 PushTargetTests.cpp

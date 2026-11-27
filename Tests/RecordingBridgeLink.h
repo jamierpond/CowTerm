@@ -18,6 +18,7 @@ public:
 
     void deliverBytes(const std::string& bytes) { receiveBytes(bytes); }
     void failTransport(const std::string& reason) { fail(reason); }
+    void failTransport(const term::BridgeFailure& failure) { fail(failure); }
 
     std::string writtenBytes;
     bool isTransportStopped = false;

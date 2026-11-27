@@ -10,6 +10,21 @@
 
 namespace term
 {
+enum class BridgeFailureKind
+{
+    // The machine's name did not resolve to an address (getaddrinfo failed).
+    NameNotFound,
+    Other
+};
+
+struct BridgeFailure
+{
+    BridgeFailureKind kind = BridgeFailureKind::Other;
+
+    // In words for a pane, naming the fix when there is one.
+    std::string reason;
+};
+
 // A remote session daemon reached through a byte stream that runs `ct bridge`
 // on host: the system ssh (SshBridgeLink) or an ssh client inside the process
 // (EmbeddedSshLink). Connected once the bridge's hello arrives with a protocol
@@ -25,9 +40,8 @@ public:
     // The hello arrived; messages flow from here on.
     eacp::Callback onReady = [] {};
 
-    // The link never came up, or went down: why, in words for a pane,
-    // naming the fix when there is one. onDisconnected follows.
-    std::function<void(const std::string& reason)> onFailed = [](const std::string&) {};
+    // The link never came up, or went down, and why. onDisconnected follows.
+    std::function<void(const BridgeFailure& failure)> onFailed = [](const BridgeFailure&) {};
 
     // Any bytes at all arrived from the bridge: the link is not stalled.
     eacp::Callback onBytesReceived = [] {};
@@ -39,6 +53,7 @@ protected:
     // Bytes the bridge wrote, in order, on the main thread.
     void receiveBytes(const std::string& bytes);
     void fail(const std::string& reason);
+    void fail(const BridgeFailure& failure);
 
 private:
     virtual void writeBytes(const std::string& bytes) = 0;

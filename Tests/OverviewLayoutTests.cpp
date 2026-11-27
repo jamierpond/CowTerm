@@ -135,6 +135,45 @@ auto tEveryMachineUnreachable = test("Overview/noMachineAnsweringIsOneBannerInst
     check(content.itemsFromTheBottom.empty());
 };
 
+auto tEveryNameFailingSaysWhy = test("Overview/everyMachineNameFailingSaysWhyInTheBanner") = []
+{
+    constexpr auto nameNotFound = term::BridgeFailureKind::NameNotFound;
+    auto inputs = makeInputs({});
+    inputs.hostCount = 2;
+    inputs.unreachableHosts = {{laptop, "ssh: Could not resolve hostname", nameNotFound},
+                               {rack, "ssh: Could not resolve hostname", nameNotFound}};
+    inputs.networkFacts = {.hasUsableNetworkPath = true, .hasTailscaleAddress = false};
+    const auto content = arrangeOverview(inputs);
+
+    check(content.banner
+          == std::optional<std::string> {"None of your machines could be found by name.\nTailscale is off on this "
+                                         "phone. Open Tailscale and switch it on."});
+    check(content.itemsFromTheBottom.empty());
+};
+
+auto tMixedFailuresKeepTheGeneralBanner = test("Overview/everyMachineFailingSomeOtherWayKeepsTheGeneralBanner") = []
+{
+    auto inputs = makeInputs({});
+    inputs.hostCount = 2;
+    inputs.unreachableHosts = {{laptop, "ssh: Could not resolve hostname", term::BridgeFailureKind::NameNotFound},
+                               {rack, "timed out"}};
+    const auto content = arrangeOverview(inputs);
+
+    check(content.banner == std::optional<std::string> {"No machine answers.\nCheck the network or Tailscale."});
+};
+
+auto tOneNameFailingIsAPlainRow = test("Overview/oneMachineNameFailingSaysSoInItsRow") = []
+{
+    auto inputs = makeInputs({makeSession("cowterm", false)});
+    inputs.hostCount = 2;
+    inputs.unreachableHosts = {{rack, "unreachable (ssh: Could not resolve hostname macprorack: nodename nor "
+                                      "servname provided, or not known)",
+                                term::BridgeFailureKind::NameNotFound}};
+    const auto content = arrangeOverview(inputs);
+
+    check(content.itemsFromTheBottom.back().unreachable.reason == "Its name was not found.");
+};
+
 auto tNoHostsSetUpIsOneBanner = test("Overview/noHostsSetUpIsOneBannerAndNothingElse") = []
 {
     const auto content = arrangeOverview(OverviewInputs {});

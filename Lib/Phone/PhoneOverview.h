@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Multiplexer/BridgeLink.h"
 #include "Multiplexer/SessionOverview.h"
 
 #include <eacp/Core/Threads/Timer.h>
@@ -18,6 +19,7 @@ struct UnreachableHostReport
 {
     std::string host;
     std::string reason;
+    BridgeFailureKind kind = BridgeFailureKind::Other;
 };
 
 // What the overview screen draws: every session on every host that answers,

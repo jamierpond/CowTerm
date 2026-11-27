@@ -14,9 +14,14 @@ public:
     explicit NetworkPathWatch(std::function<void()> onPathChanged);
     ~NetworkPathWatch();
 
+    // The last path iOS reported can send (nw_path_status_satisfied); true
+    // until the first report arrives.
+    bool isPathUsable() const;
+
     struct Monitor;
 
 private:
     std::unique_ptr<Monitor> monitor;
+    std::shared_ptr<bool> pathUsable = std::make_shared<bool>(true);
 };
 } // namespace cowterm::mobile

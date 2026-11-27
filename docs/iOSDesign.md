@@ -842,8 +842,17 @@ ios-pair` now gives it all three, and the sample needs `--sample`.
   folder, keeping the launch before as `CowTermMobile.previous.log`; `just
   ios-device-log` prints it.
 - The phone dials the bare tailnet names (`big-cow`, `tamby`, `macprorack`).
-  They resolve only while Tailscale on the phone is connected; otherwise each
-  host shows "Could not resolve hostname".
+  They resolve only while Tailscale on the phone is connected and its name
+  lookup (MagicDNS) answers. The ssh link marks a failed `getaddrinfo` as
+  `BridgeFailureKind::NameNotFound`, and the phone says why from what it can
+  read itself (`Lib/Phone/NameFailureDiagnosis`): no usable network path (iOS's
+  path monitor) means no network; no interface holding an address in
+  100.64.0.0/10 or fd7a:115c:a1e0::/48 means Tailscale is off; both present
+  with every name failing means Tailscale is on but not turning names into
+  addresses, which switching it off and on usually clears. Every name failing
+  replaces the list with that message; one name failing says so on its row; the
+  pane screen of a host whose name failed shows the same words over the pane.
+  `just ios-screenshots-name-failures` renders each state from invented samples.
 - While the overview is on screen no host is asked anything every second, so
   silence is not a stall then; only the shown pane's host stalls and is
   redialled for being quiet.

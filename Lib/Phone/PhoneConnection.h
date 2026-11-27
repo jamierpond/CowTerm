@@ -3,6 +3,7 @@
 #include "DiffViewPane.h"
 #include "HeldPane.h"
 #include "LinkWatch.h"
+#include "NameFailureDiagnosis.h"
 #include "MirroredShell.h"
 #include "PaneChoice.h"
 #include "PhoneOverview.h"
@@ -65,6 +66,10 @@ public:
     const std::string& getHost() const { return host; }
     PhoneLinkState getLinkState() const { return linkState; }
     std::string getFailureReason() const;
+
+    // The pane screen's note when the shown host is unreachable because its
+    // name did not resolve; empty otherwise.
+    std::string describeShownHostNameFailure(const PhoneNetworkFacts& facts) const;
     const std::optional<ChosenPane>& getChosenPane() const { return chosenPane; }
 
     // The periodic check a timer runs every half second: stalls, redials, the

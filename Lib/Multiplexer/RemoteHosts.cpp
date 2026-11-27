@@ -59,7 +59,7 @@ void RemoteHost::connect()
 
     auto link = makeLink(host);
     link->onReady = [this] { handleConnected(); };
-    link->onFailed = [this](const std::string& reason) { handleFailed(reason); };
+    link->onFailed = [this](const BridgeFailure& failure) { handleFailed(failure); };
     daemon->replaceLink(std::move(link));
 }
 
@@ -80,10 +80,12 @@ void RemoteHost::handleConnected()
     onChanged();
 }
 
-void RemoteHost::handleFailed(const std::string& reason)
+void RemoteHost::handleFailed(const BridgeFailure& failure)
 {
+    const auto& reason = failure.reason;
     status = Status::Unreachable;
     failureReason = reason;
+    failureKind = failure.kind;
     ++failedAttempts;
     logUsage("remote.unreachable", {{"host", host}, {"reason", reason}, {"attempt", failedAttempts}});
     daemon->reportLinkLost(getHostLabel(host) + ": " + reason + "; reconnecting…");

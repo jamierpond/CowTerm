@@ -2,10 +2,48 @@
 
 #include "Multiplexer/EmbeddedSshLink.h"
 
+#include <eacp/Core/Threads/EventLoop.h>
+
 #include <NanoTest/NanoTest.h>
+
+#include <optional>
 
 using namespace nano;
 using namespace term;
+using namespace eacp;
+
+namespace
+{
+constexpr auto failureWait = Time::MS {15000};
+constexpr auto portNobodyListensOn = 1;
+
+std::optional<BridgeFailure> waitForTheLinkToFail(const std::string& destinationText)
+{
+    auto failure = std::optional<BridgeFailure> {};
+    auto link = EmbeddedSshLink {*parseSshDestination(destinationText), SshCredentials {}};
+    link.onFailed = [&failure](const BridgeFailure& reported) { failure = reported; };
+    Threads::runEventLoopUntil([&failure] { return failure.has_value(); }, failureWait);
+    return failure;
+}
+} // namespace
+
+auto nameThatDoesNotResolveFailsAsNameNotFound = test("EmbeddedSsh/nameThatDoesNotResolveFailsAsNameNotFound") = []
+{
+    const auto failure = waitForTheLinkToFail("jamie@no-such-machine.invalid");
+
+    check(failure.has_value());
+    check(failure->kind == BridgeFailureKind::NameNotFound);
+    check(failure->reason.find("no-such-machine.invalid") != std::string::npos, "the reason names the address");
+};
+
+auto refusedConnectionIsNotANameFailure = test("EmbeddedSsh/refusedConnectionIsNotANameFailure") = []
+{
+    const auto failure =
+        waitForTheLinkToFail("jamie@local=127.0.0.1:" + std::to_string(portNobodyListensOn));
+
+    check(failure.has_value());
+    check(failure->kind == BridgeFailureKind::Other);
+};
 
 auto destinationWithoutPortUsesTwentyTwo = test("EmbeddedSsh/destinationWithoutPortUsesTwentyTwo") = []
 {

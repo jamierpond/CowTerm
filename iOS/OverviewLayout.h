@@ -2,6 +2,7 @@
 
 #include "Multiplexer/SessionOverview.h"
 #include "Multiplexer/SessionOverviewSearch.h"
+#include "Phone/NameFailureDiagnosis.h"
 
 #include <eacp/Graphics/Primitives/Primitives.h>
 
@@ -20,6 +21,7 @@ struct UnreachableHost
 {
     std::string host;
     std::string reason;
+    term::BridgeFailureKind kind = term::BridgeFailureKind::Other;
 };
 
 enum class OverviewItemKind
@@ -55,6 +57,9 @@ struct OverviewInputs
     std::vector<term::overview::OverviewRow> sessions;
     std::vector<UnreachableHost> unreachableHosts;
     int hostCount = 0;
+
+    // What the phone knows of its network, which says why names did not resolve.
+    term::phone::PhoneNetworkFacts networkFacts;
     std::string query;
     std::int64_t nowMilliseconds = 0;
 
@@ -72,7 +77,9 @@ struct OverviewInputs
 // shown twice), then one row per unreachable machine. A session's last use is
 // its daemon's last typing, else its last opening on the phone, else unknown. With a query: only the matching sessions, in the Mac palette's
 // order. When no host is set up, or every machine is unreachable: a banner
-// saying so and nothing else.
+// saying so and nothing else, naming the likely cause when no machine's name
+// resolved. An unreachable machine whose name did not resolve says that in
+// place of ssh's words.
 OverviewContent arrangeOverview(const OverviewInputs& inputs);
 
 // Where the list, the search field and the button that lowers the keyboard

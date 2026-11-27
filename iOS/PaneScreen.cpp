@@ -182,9 +182,11 @@ void PaneScreen::showPane(const term::TerminalConfig& config, const std::string&
     typing.addTo(*this);
     typing.connectTerminal(*terminal);
     removeViewAndDestroyItSoon(*this, pill);
+    removeViewAndDestroyItSoon(*this, linkNote);
     raiseMenu();
     promptButtons.prompt.reset();
     showLinkStateOnPane();
+    showLinkNote();
     layOutParts();
 }
 
@@ -210,6 +212,23 @@ void PaneScreen::setLinkStatus(const LinkStatus& linkToShow)
     topLine.link = link;
     topLine.repaint();
     showLinkStateOnPane();
+    showLinkNote();
+}
+
+// Over the top of the pane, below the menu when the menu is open.
+void PaneScreen::showLinkNote()
+{
+    if (link.explanation.empty())
+        return removeViewAndDestroyItSoon(*this, linkNote);
+
+    if (linkNote == nullptr)
+    {
+        linkNote = std::make_unique<HostedComponent<LinkNote>>(theme);
+        addSubview(*linkNote);
+        raiseMenu();
+    }
+
+    layOutParts();
 }
 
 void PaneScreen::showLinkStateOnPane()
@@ -290,6 +309,13 @@ void PaneScreen::layOutParts()
 
     if (pill != nullptr)
         pill->setBounds(calculateNewLinesPillBounds(paneArea, pillWidth));
+
+    if (linkNote != nullptr)
+    {
+        const auto noteHeight = linkNote->component.wrapTextAndMeasureHeight(link.explanation, paneArea.w);
+        linkNote->setBounds(paneArea.withHeight(std::min(noteHeight, paneArea.h)));
+        linkNote->component.repaint();
+    }
 
     if (menu != nullptr)
         menu->setBounds(bounds.inset(getSafeAreaInsets()));

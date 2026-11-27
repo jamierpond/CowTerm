@@ -1,6 +1,7 @@
 #include "OverviewScreen.h"
 
 #include "PaneScreenLayout.h"
+#include "WrappedText.h"
 
 #include "Multiplexer/Config.h"
 #include "Multiplexer/HostColours.h"
@@ -28,6 +29,7 @@ constexpr auto detailFontSize = 13.0f;
 constexpr auto searchFontSize = 16.0f;
 constexpr auto bannerFontSize = 15.0f;
 constexpr auto bannerLineHeight = 24.0f;
+constexpr auto bannerSidePadding = 24.0f;
 
 constexpr auto sidePadding = 12.0f;
 constexpr auto stripeWidth = 4.0f;
@@ -455,14 +457,7 @@ void OverviewPanel::paint(UI::Graphics& g)
 
     g.setFont(makeFont(bannerFontSize));
     g.setColour(term::toColor(theme.ansi[ansiRed]));
-
-    const auto lines = eacp::Strings::split(*content.banner, '\n');
-    const auto bannerHeight = bannerLineHeight * static_cast<float>(lines.size());
-    auto lineBounds = getLocalBounds();
-    lineBounds.removeFromTop((lineBounds.h - bannerHeight) / 2.0f);
-
-    for (const auto& line: lines)
-        g.drawText(line, lineBounds.removeFromTop(bannerLineHeight), UI::Justification::Centred);
+    drawWrappedTextCentred(g, *content.banner, getLocalBounds().inset(safeArea).inset(bannerSidePadding, 0.0f), bannerLineHeight);
 }
 
 OverviewScreen::OverviewScreen()

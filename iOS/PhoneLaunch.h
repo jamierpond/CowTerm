@@ -74,6 +74,12 @@ public:
     std::function<void(const term::phone::ChosenPane&)> onPaneChosen =
         [](const term::phone::ChosenPane&) {};
 
+    // Whether the phone has a network path and Tailscale's VPN is up, read now.
+    term::phone::PhoneNetworkFacts readNetworkFacts() const;
+
+    // See PhoneConnection::describeShownHostNameFailure.
+    std::string describeShownHostNameFailure() const;
+
     // Sessions opened on the phone, which order the overview.
     term::phone::SessionOpenings& getSessionOpenings() { return sessionOpenings; }
 

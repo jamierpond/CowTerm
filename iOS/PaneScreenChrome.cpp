@@ -6,6 +6,7 @@
 
 #include <eacp/Core/Threads/EventLoop.h>
 #include <eacp/Core/Utils/Logging.h>
+#include <eacp/Graphics/Primitives/TextMetrics.h>
 
 #include <algorithm>
 #include <chrono>
@@ -67,6 +68,10 @@ constexpr auto barBrightening = 0.03f;
 constexpr auto cardBrightening = 0.06f;
 
 constexpr auto longPressDelay = Time::MS {500};
+
+constexpr auto linkNoteFontSize = 14.0f;
+constexpr auto linkNoteLineHeight = 20.0f;
+constexpr auto linkNotePadding = 10.0f;
 
 constexpr auto ansiRed = 1;
 constexpr auto ansiGreen = 2;
@@ -186,6 +191,34 @@ void TopLine::paint(UI::Graphics& g)
     const auto measure = [&g](const std::string& text) { return g.measureText(text); };
     const auto title = describePaneTitle(pane.hostName, pane.sessionName);
     g.drawText(term::truncateTextToWidth(title, area.w, measure), area);
+}
+
+LinkNote::LinkNote(const term::Theme& themeToUse)
+    : theme(themeToUse)
+{
+}
+
+float LinkNote::wrapTextAndMeasureHeight(const std::string& text, float width)
+{
+    const auto font = Graphics::Font {Graphics::FontOptions {fontFamily, linkNoteFontSize}};
+    const auto measure = [&font](const std::string& line) { return Graphics::TextMetrics::measureWidth(line, font); };
+    lines = term::wrapTextToWidth(text, width - linkNotePadding * 2.0f, measure);
+    return linkNoteLineHeight * static_cast<float>(lines.size()) + linkNotePadding * 2.0f;
+}
+
+void LinkNote::paint(UI::Graphics& g)
+{
+    g.setColour(term::toColor(theme.background).brighter(cardBrightening));
+    g.fillAll();
+    g.setColour(term::toColor(theme.foreground).withAlpha(dividerAlpha));
+    g.fillRect(getLocalBounds().fromBottom(barDividerThickness));
+
+    g.setColour(term::toColor(theme.foreground));
+    g.setFont(makeFont(linkNoteFontSize));
+    auto area = getLocalBounds().inset(linkNotePadding, linkNotePadding);
+
+    for (const auto& line: lines)
+        g.drawText(line, area.removeFromTop(linkNoteLineHeight));
 }
 
 BottomBar::BottomBar(const term::Theme& themeToUse)

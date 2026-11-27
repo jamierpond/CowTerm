@@ -25,6 +25,10 @@ struct LinkStatus
     // pane that is not live.
     std::chrono::steady_clock::time_point pictureTakenAt =
         std::chrono::steady_clock::now();
+
+    // Why the link is down, in sentences, when the phone can say more than
+    // "unreachable"; empty otherwise.
+    std::string explanation;
 };
 
 struct PaneDescription

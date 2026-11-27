@@ -258,6 +258,10 @@ ios-screenshots:
     scripts/screenshot-ios-pane-screen.sh
     scripts/screenshot-ios-overview.sh {{screenshot_folder}}
 
+# Screenshot the invented name failures: the overview in each network state and the pane screen with its link down, portrait and landscape
+ios-screenshots-name-failures:
+    scripts/screenshot-ios-name-failures.sh {{screenshot_folder}}
+
 # Render the Mac's palette and window strip in each host's colour at four window shapes, with colour-blind and greyscale views; pass a cowterm.json for its host colours
 render-host-colours output="build/renders/host-colours" config="":
     scripts/render-host-colours.sh "{{output}}" {{config}}

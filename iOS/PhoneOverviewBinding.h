@@ -51,5 +51,6 @@ private:
 };
 
 OverviewInputs makeOverviewInputs(const term::phone::OverviewReport& report,
-                                  const term::phone::SessionOpenings& openings);
+                                  const term::phone::SessionOpenings& openings,
+                                  const term::phone::PhoneNetworkFacts& networkFacts);
 } // namespace cowterm::mobile

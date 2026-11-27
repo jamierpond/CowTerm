@@ -1,6 +1,10 @@
 #include "OverviewSamples.h"
 
+#include "Multiplexer/RemoteLocation.h"
+
+#include <algorithm>
 #include <chrono>
+#include <span>
 
 namespace cowterm::mobile
 {
@@ -13,6 +17,45 @@ constexpr auto laptop = "jamiepond@tamby";
 constexpr auto rack = "jamiepond@macprorack";
 constexpr auto desk = "jamiepond@big-cow";
 constexpr auto sampleHostCount = 3;
+constexpr auto nameFailureReason = "unreachable (ssh: Could not resolve hostname jamies-mac-mini.tail8acf23.ts.net: "
+                                   "nodename nor servname provided, or not known)";
+constexpr auto nameNotFound = term::BridgeFailureKind::NameNotFound;
+
+// Few enough that the machines' rows above them are on screen without scrolling.
+constexpr auto sessionsShownBesideNameFailures = std::size_t {3};
+
+struct SampleNameFailureEntry
+{
+    SampleNameFailure failure;
+    std::string_view name;
+    term::phone::PhoneNetworkFacts facts;
+    bool isEveryNameFailing;
+};
+
+constexpr SampleNameFailureEntry sampleNameFailures[] = {
+    {SampleNameFailure::None, "none", {true, true}, false},
+    {SampleNameFailure::EveryNameWithNoNetwork, "every-name-no-network", {false, false}, true},
+    {SampleNameFailure::EveryNameWithTailscaleOff, "every-name-tailscale-off", {true, false}, true},
+    {SampleNameFailure::EveryNameWithTailscaleOn, "every-name-tailscale-on", {true, true}, true},
+    {SampleNameFailure::SomeNamesWithTailscaleOn, "some-names-tailscale-on", {true, true}, false},
+    {SampleNameFailure::SomeNamesWithTailscaleOff, "some-names-tailscale-off", {true, false}, false},
+};
+
+const SampleNameFailureEntry& findSampleNameFailure(SampleNameFailure failure)
+{
+    return *std::ranges::find(sampleNameFailures, failure, &SampleNameFailureEntry::failure);
+}
+
+OverviewInputs makeEveryNameFailingInputs()
+{
+    auto inputs = OverviewInputs {};
+
+    for (const auto* host: {laptop, rack, desk})
+        inputs.unreachableHosts.push_back({host, nameFailureReason, nameNotFound});
+
+    inputs.hostCount = static_cast<int>(inputs.unreachableHosts.size());
+    return inputs;
+}
 
 struct SampleSession
 {
@@ -61,16 +104,56 @@ OverviewRow makeRow(const SampleSession& sample, std::int64_t now)
 }
 } // namespace
 
-OverviewInputs makeSampleOverviewInputs()
+std::optional<SampleNameFailure> parseSampleNameFailure(std::string_view name)
 {
+    const auto* found = std::ranges::find(sampleNameFailures, name, &SampleNameFailureEntry::name);
+
+    if (found == std::end(sampleNameFailures))
+        return std::nullopt;
+
+    return found->failure;
+}
+
+OverviewInputs makeSampleOverviewInputs(SampleNameFailure nameFailure)
+{
+    const auto& entry = findSampleNameFailure(nameFailure);
+
+    if (entry.isEveryNameFailing)
+    {
+        auto inputs = makeEveryNameFailingInputs();
+        inputs.nowMilliseconds = getMillisecondsSinceEpochNow();
+        inputs.networkFacts = entry.facts;
+        return inputs;
+    }
+
     auto inputs = OverviewInputs {};
     inputs.nowMilliseconds = getMillisecondsSinceEpochNow();
     inputs.hostCount = sampleHostCount + 1;
-    inputs.unreachableHosts = {{"jamie@thinkpad", "ssh: connect timed out after 5 s"}};
+    inputs.networkFacts = entry.facts;
+    inputs.unreachableHosts = {{"jamie@thinkpad", "ssh: connect timed out after 5 s", term::BridgeFailureKind::Other}};
 
-    for (const auto& sample: sampleSessions)
+    auto sessionCount = std::size(sampleSessions);
+
+    if (nameFailure != SampleNameFailure::None)
+    {
+        ++inputs.hostCount;
+        inputs.unreachableHosts.push_back({"jamiepond@studio", nameFailureReason, nameNotFound});
+        sessionCount = sessionsShownBesideNameFailures;
+    }
+
+    for (const auto& sample: std::span {sampleSessions}.first(sessionCount))
         inputs.sessions.push_back(makeRow(sample, inputs.nowMilliseconds));
 
     return inputs;
+}
+
+std::string describeSampleNameFailureOnPane(SampleNameFailure nameFailure)
+{
+    if (nameFailure == SampleNameFailure::None)
+        return {};
+
+    const auto& entry = findSampleNameFailure(nameFailure);
+    return term::phone::describeShownHostNameFailing(term::remote::getHostLabel(laptop),
+                                                     {entry.facts, entry.isEveryNameFailing});
 }
 } // namespace cowterm::mobile

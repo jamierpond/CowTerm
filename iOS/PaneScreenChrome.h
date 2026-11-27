@@ -35,6 +35,23 @@ private:
     term::Theme theme;
 };
 
+// The link's explanation across the top of the pane, wrapped to its width,
+// in the pane's own text colour: the words carry the meaning, not a colour.
+class LinkNote final : public eacp::UI::Component
+{
+public:
+    explicit LinkNote(const term::Theme& themeToUse);
+
+    // Wraps text to the note's width and gives the height its lines need.
+    float wrapTextAndMeasureHeight(const std::string& text, float width);
+
+    void paint(eacp::UI::Graphics& g) override;
+
+private:
+    term::Theme theme;
+    std::vector<std::string> lines;
+};
+
 struct BottomBarActions
 {
     std::function<void()> onPreviousSession = [] {};

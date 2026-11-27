@@ -29,7 +29,7 @@ struct WatchedLink
     WatchedLink()
     {
         link.onReady = [this] { isReady = true; };
-        link.onFailed = [this](const std::string& reason) { failureReason = reason; };
+        link.onFailed = [this](const BridgeFailure& failure) { failureReason = failure.reason; };
         link.onDisconnected = [this] { isDisconnected = true; };
         link.onMessage = [this](std::string message) { messages.push_back(std::move(message)); };
     }
