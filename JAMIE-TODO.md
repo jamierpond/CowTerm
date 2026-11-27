@@ -17,23 +17,13 @@ ready, so it is not installed yet.
 
 ## Phone: panes on tamby-windows stop vanishing
 
-The phone says "this pane no longer exists" because tamby-windows' daemon dies
-each time the phone's ssh connection closes. Windows' ssh server runs every
-session's command in a job object that kills all its processes when the session
-ends, and eacp's detached launch does not leave that job, so the cowtermd that
-`ct bridge` started goes down with the phone's session and takes every shell
-with it. The fix is uncommitted in `~/projects/eacp-jp-detached-breaks-away-from-job`
-(branch `jp/detached-breaks-away-from-job`, off Eyal's develop): a detached
-launch asks Windows to start the child outside the launcher's job, and starts
-it as before if the job forbids that. None of this Mac's keys can log in to
-tamby-windows, so it has not been built or run on Windows.
+The phone said "this pane no longer exists" because tamby-windows' daemon quit
+each time the `ct bridge` that started it exited: on Windows an unsigned eacp
+app quits when the process that launched it exits. The fix (eacp #306,
+"Windows: a child launched detached keeps running after its launcher exits")
+is a draft pull request, is in jp/develop, and is installed on tamby-windows.
 
-- [ ] Review the eacp diff, run eacp's tests on tamby-windows, then push the
-      branch to Eyal's repo as a draft PR and add it to `eacp-jp-develop`.
-- [ ] Re-pin CowTerm's eacp (`just update-deps`), install the headless build on
-      tamby-windows, and quit its cowtermd once if one is running (that ends its shells).
-- [ ] On pond: open a tamby-windows pane, lock the phone for a minute, unlock.
-      The pane should still be there.
+- [ ] Review the eacp pull request and mark it ready for Eyal if you want it upstream.
 
 ## Push notifications: your phone rings when a Claude finishes or asks
 
