@@ -28,7 +28,7 @@ public:
     AskWindow& open(const Asker& asker, std::unique_ptr<AskWindow> window)
     {
         closeNow(asker.identity);
-        return *entries.emplace_back(Entry {asker, std::move(window)}).window;
+        return *entries.emplace_back(Entry {asker, std::move(window), false}).window;
     }
 
     // Sends the reply unless the window already answered, then closes it.
