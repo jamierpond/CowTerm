@@ -385,6 +385,15 @@ get_directory_property(appExecutableTarget
         DIRECTORY ${PROJECT_SOURCE_DIR}/Terminal DEFINITION COWTERM_EXECUTABLE_TARGET)
 pond_add_version_test(${appExecutableTarget} ct)
 
+# `ct docs` in both prints docs/AgentDocs.md.
+foreach (ctTarget IN ITEMS CowTermCli ${appExecutableTarget})
+    add_test(NAME ${ctTarget}PrintsItsAgentDocs
+            COMMAND "${CMAKE_COMMAND}"
+                    "-DTESTED_EXECUTABLE=$<TARGET_FILE:${ctTarget}>"
+                    "-DAGENT_DOCS_FILE=${PROJECT_SOURCE_DIR}/docs/AgentDocs.md"
+                    -P "${CMAKE_CURRENT_SOURCE_DIR}/CheckAgentDocs.cmake")
+endforeach ()
+
 # When a pane is unread, which is when the phone rings, the notification it
 # becomes, and the push relay: ES256 tokens, Apple's answers, retries.
 nano_add_executable(CowTermPushTests

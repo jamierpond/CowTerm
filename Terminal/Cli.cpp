@@ -2,6 +2,7 @@
 // executable itself, so the CLI is the same binary as the app.
 
 #include "Cli.h"
+#include "AgentDocs/AgentDocs.h"
 #include "Multiplexer/CliParsing.h"
 #include "CliPlatform.h"
 #include <PondVersion.h>
@@ -70,6 +71,8 @@ constexpr auto usage = R"(usage: ct <command>
                                   crash reports nobody has marked fixed,
                                   grouped by where they happened
 
+  docs                            print what an agent needs to know to use
+                                  ct (Markdown)
   version, --version              print ct's version and the commit it was
                                   built from, e.g. ct 0.1.0+f30059f
   --reset-permissions [service]   tccutil reset <service> (default All) for
@@ -159,6 +162,11 @@ int showUser(const Arguments& args)
     return runShowUserCommand(dropFirst(args), readPaneFromEnvironment());
 }
 
+int printDocs(const Arguments&)
+{
+    return cli::printAgentDocs();
+}
+
 int bridge(const Arguments&)
 {
     return bridge::runBridge(pond::getVersionString());
@@ -194,6 +202,7 @@ constexpr auto commandsRunAnywhere = std::array {
     Command {"--reset-permissions", resetPermissions},
     Command {"notify-user", notifyUserCommand},
     Command {"show-user", showUser},
+    Command {"docs", printDocs},
     Command {"bridge", bridge},
     Command {"pane-state", paneState},
     Command {"install-remote", installRemote},
@@ -229,6 +238,7 @@ bool isCliInvocation(int argc, char** argv)
     const auto verb = std::string {argv[1]};
     for (const auto* known: {"notify-user",
                              "show-user",
+                             "docs",
                              "help",
                              "--help",
                              "-h",

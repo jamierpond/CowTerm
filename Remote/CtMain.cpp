@@ -1,6 +1,7 @@
 // ct without the app: what a remote machine runs. `ssh host ct bridge`
 // carries the session daemon to CowTerm on another machine.
 
+#include "AgentDocs/AgentDocs.h"
 #include "Multiplexer/Bridge.h"
 #include "Multiplexer/CliParsing.h"
 #include "Multiplexer/Config.h"
@@ -58,6 +59,8 @@ constexpr auto usage = R"(usage: ct <command>    (headless: no CowTerm window on
                           Apple's push service; the key comes from
                           COWTERM_PUSH_KEY_ID, COWTERM_PUSH_TEAM_ID and
                           COWTERM_PUSH_PRIVATE_KEY (the .p8 text)
+  docs                    print what an agent needs to know to use ct
+                          (Markdown)
   install-remote <host>   build and install ct + cowtermd on host over ssh
   update-remotes          install-remote for every host in searchDirs
   version, --version      print ct's version and the commit it was built from
@@ -73,6 +76,11 @@ int printVersion(const Arguments&)
 {
     std::printf("ct %s\n", pond::getVersionString().c_str());
     return exitOk;
+}
+
+int printDocs(const Arguments&)
+{
+    return term::cli::printAgentDocs();
 }
 
 int bridge(const Arguments&)
@@ -165,6 +173,7 @@ constexpr auto commands = std::array {
     Command {"-h", printUsage},
     Command {"version", printVersion},
     Command {"--version", printVersion},
+    Command {"docs", printDocs},
     Command {"bridge", bridge},
     Command {"notify-user", notifyUser},
     Command {"show-user", showUser},

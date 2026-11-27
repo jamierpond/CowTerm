@@ -17,6 +17,8 @@
 #   CowTermFolderWatch   a folder and everything under it watched with the
 #                        platform's change events, for the daemon. eacp core
 #                        only, written to move into eacp one day.
+#   CowTermAgentDocs     `ct docs`: docs/AgentDocs.md embedded in the binary.
+#                        ResEmbed only.
 #   CowTermTerminalView  the embeddable GPU terminal widget — what another
 #                        project links to put a terminal pane in its window.
 #                        Emulator + Shell; never Multiplexer.
@@ -30,6 +32,7 @@ add_subdirectory(Push)
 if (NOT IOS)
     add_subdirectory(PushRelay)
     add_subdirectory(FolderWatch)
+    add_subdirectory(AgentDocs)
 endif ()
 if (TARGET CowTerm::EmbeddedSsh)
     add_subdirectory(Phone)
