@@ -1,11 +1,14 @@
 #include "NotifyUserPrompt.h"
 
 #include <eacp/Core/App/Clipboard.h>
+#include <eacp/Core/Platform/Platform.h>
 
 #include "Multiplexer/TextLayout.h"
+#include "TerminalView/LinkDetection.h"
 
 #include <algorithm>
 #include <cmath>
+#include <string_view>
 
 namespace term
 {
@@ -49,6 +52,9 @@ constexpr auto showPaneHint = "show pane ↗";
 constexpr auto ellipsis = "…";
 constexpr auto minimumContentLineCount = 1.0f;
 constexpr auto typingCursor = "▏";
+constexpr auto copyShortcutLetter = "c";
+constexpr auto linkColourIndex = 4;
+constexpr auto linkUnderlineGap = 2.0f;
 
 bool isOptionShortcut(const std::string& typed)
 {
@@ -62,12 +68,34 @@ std::string firstLineOf(const std::string& text)
 {
     return text.substr(0, text.find_first_of("\r\n"));
 }
+
+bool isCopyShortcut(const KeyEvent& event)
+{
+    if (event.charactersIgnoringModifiers != copyShortcutLetter)
+        return false;
+
+    if constexpr (Platform::isApple())
+        return event.modifiers.command;
+
+    return event.modifiers.control;
+}
+
+std::vector<ByteSpan> findLinksIn(const std::string& content)
+{
+    auto links = std::vector<ByteSpan> {};
+
+    for (const auto url: findEveryUrlIn(content))
+        links.push_back({url.begin, url.end});
+
+    return links;
+}
 } // namespace
 
 NotifyUserPrompt::NotifyUserPrompt(const AppConfig& configToUse,
                                    NotifyUserPromptText textToShow)
     : theme(themeByName(configToUse.theme))
     , text(std::move(textToShow))
+    , links(findLinksIn(text.content))
     , titleFont({configToUse.font, titleFontSize, UI::FontStyle::Bold})
     , subtitleFont({configToUse.font, subtitleFontSize})
     , contentFont({configToUse.font, contentFontSize})
@@ -153,8 +181,12 @@ void NotifyUserPrompt::fitContentLines(Layout& result,
         return;
 
     result.contentLines.resize(fittingLineCount);
+    result.isContentCut = true;
+
     auto& last = result.contentLines.back();
-    last = truncateTextToWidth(last + ellipsis, innerWidth, contentFont);
+    const auto cut = truncateTextToWidth(
+        getWrappedLineText(text.content, last) + ellipsis, innerWidth, contentFont);
+    last.length = cut.size() - std::string_view {ellipsis}.size();
 }
 
 float NotifyUserPrompt::layoutTypedResponseRow(Layout& result,
@@ -201,9 +233,10 @@ NotifyUserPrompt::Layout NotifyUserPrompt::calculateLayout(float width) const
     result.header = {left, y, innerWidth, headerHeight};
     y += headerHeight + headerToContentGap;
 
-    result.contentTop = y;
     const auto contentLineHeight = calculateLineHeight(contentFont) * contentLineSpacing;
-    result.contentLines = wrapTextToWidth(text.content, innerWidth, createMeasurer(contentFont));
+    result.contentLineHeight = contentLineHeight;
+    result.contentLines =
+        wrapTextToWidthKeepingPositions(text.content, innerWidth, createMeasurer(contentFont));
 
     const auto flow = layoutAnswerButtons(left, innerWidth);
     const auto answerRowsHeight = flow.rowCount * (buttonHeight + rowGap);
@@ -218,7 +251,8 @@ NotifyUserPrompt::Layout NotifyUserPrompt::calculateLayout(float width) const
                     std::floor((maximumPromptHeight - fixedHeight) / contentLineHeight));
 
     const auto contentLineCount = static_cast<float>(result.contentLines.size());
-    y += contentLineCount * contentLineHeight + contentToButtonsGap;
+    result.content = {left, y, innerWidth, contentLineCount * contentLineHeight};
+    y += result.content.h + contentToButtonsGap;
 
     for (auto button: flow.buttons)
     {
@@ -300,20 +334,26 @@ void NotifyUserPrompt::deleteLastTypedCharacter()
 
 bool NotifyUserPrompt::keyDown(const KeyEvent& event)
 {
-    if (event.keyCode == KeyCode::Escape)
+    if (isCopyShortcut(event))
+        copySelection();
+    else if (event.keyCode == KeyCode::Escape)
         onDismissed();
-    else if (event.keyCode == KeyCode::Return && text.allowsTypedResponse)
-        onAnswered(typedResponse);
-    else if (event.keyCode == KeyCode::Return && answerChoices().size() == 1)
-        onAnswered(answerChoices().front());
     else if (event.keyCode == KeyCode::Return)
-        return true;
+        answerWithReturnKey();
     else if (!text.allowsTypedResponse)
         answerWithOptionShortcut(event.charactersIgnoringModifiers);
     else
         editTypedResponse(event);
 
     return true;
+}
+
+void NotifyUserPrompt::answerWithReturnKey()
+{
+    if (text.allowsTypedResponse)
+        onAnswered(typedResponse);
+    else if (answerChoices().size() == 1)
+        onAnswered(answerChoices().front());
 }
 
 void NotifyUserPrompt::answerWithOptionShortcut(const std::string& typed)
@@ -340,6 +380,105 @@ void NotifyUserPrompt::editTypedResponse(const KeyEvent& event)
     }
 }
 
+std::string NotifyUserPrompt::getSelectedText() const
+{
+    return getTextOfSpan(text.content, selection.getSpan());
+}
+
+void NotifyUserPrompt::copySelection() const
+{
+    const auto selected = getSelectedText();
+
+    if (!selected.empty())
+        Clipboard::copyText(selected);
+}
+
+bool NotifyUserPrompt::hasLinkOpener() const
+{
+    return static_cast<bool>(onOpenLink);
+}
+
+std::string NotifyUserPrompt::getContentLineText(std::size_t lineIndex) const
+{
+    auto lineText = getWrappedLineText(text.content, layout.contentLines[lineIndex]);
+
+    if (layout.isContentCut && lineIndex + 1 == layout.contentLines.size())
+        lineText += ellipsis;
+
+    return lineText;
+}
+
+long NotifyUserPrompt::findContentLineIndexAt(float y) const
+{
+    if (layout.contentLineHeight <= 0.0f)
+        return 0;
+
+    return static_cast<long>(std::floor((y - layout.content.y) / layout.contentLineHeight));
+}
+
+std::size_t NotifyUserPrompt::findContentByteNearest(Point position) const
+{
+    const auto pointer =
+        LinePosition {findContentLineIndexAt(position.y), position.x - layout.content.x};
+    return findSourceByteNearest(
+        text.content, layout.contentLines, pointer, createMeasurer(contentFont));
+}
+
+std::optional<std::size_t> NotifyUserPrompt::findContentByteUnder(Point position) const
+{
+    if (!layout.content.contains(position))
+        return std::nullopt;
+
+    const auto lineIndex = static_cast<std::size_t>(findContentLineIndexAt(position.y));
+
+    if (lineIndex >= layout.contentLines.size())
+        return std::nullopt;
+
+    const auto line = layout.contentLines[lineIndex];
+    const auto byteOnLine = findCodepointUnderX(getWrappedLineText(text.content, line),
+                                                position.x - layout.content.x,
+                                                createMeasurer(contentFont));
+
+    if (!byteOnLine)
+        return std::nullopt;
+
+    return line.start + *byteOnLine;
+}
+
+std::optional<std::size_t> NotifyUserPrompt::findLinkAt(Point position) const
+{
+    const auto byte = findContentByteUnder(position);
+
+    if (!hasLinkOpener() || !byte)
+        return std::nullopt;
+
+    for (auto index = std::size_t {0}; index < links.size(); ++index)
+        if (links[index].contains(*byte))
+            return index;
+
+    return std::nullopt;
+}
+
+void NotifyUserPrompt::startSelectionAt(const MouseEvent& event)
+{
+    const auto nearest = findContentByteNearest(event.position);
+    pressedLink = findLinkAt(event.position);
+    isSelecting = event.clickCount == 1;
+    selection = {nearest, nearest};
+
+    if (event.clickCount == 2)
+    {
+        const auto& lastLine = layout.contentLines.back();
+        const auto shownEnd = lastLine.start + lastLine.length;
+        const auto word =
+            findWordAround(text.content, findContentByteUnder(event.position).value_or(nearest));
+        selection = {word.begin, std::min(word.end, shownEnd)};
+        pressedLink.reset();
+    }
+
+    repaint();
+}
+
 void NotifyUserPrompt::mouseDown(const MouseEvent& event)
 {
     if (layout.header.contains(event.position))
@@ -349,11 +488,72 @@ void NotifyUserPrompt::mouseDown(const MouseEvent& event)
     }
 
     if (const auto index = findButtonAt(event.position))
+    {
         performButtonAction(layout.buttons[*index]);
+        return;
+    }
+
+    if (layout.content.contains(event.position))
+    {
+        startSelectionAt(event);
+        return;
+    }
+
+    selection = {};
+    repaint();
+}
+
+void NotifyUserPrompt::mouseDrag(const MouseEvent& event)
+{
+    if (!isSelecting)
+        return;
+
+    selection.focus = findContentByteNearest(event.position);
+
+    if (!selection.getSpan().isEmpty())
+        pressedLink.reset();
+
+    repaint();
+}
+
+void NotifyUserPrompt::mouseUp(const MouseEvent&)
+{
+    const auto linkToOpen = pressedLink;
+    isSelecting = false;
+    pressedLink.reset();
+
+    if (linkToOpen && selection.getSpan().isEmpty())
+        onOpenLink(getTextOfSpan(text.content, links[*linkToOpen]));
+}
+
+void NotifyUserPrompt::updateHoveredLink(Point position)
+{
+    const auto link = findLinkAt(position);
+    const auto cursor = [&]
+    {
+        if (link)
+            return Graphics::MouseCursor::PointingHand;
+
+        if (layout.content.contains(position))
+            return Graphics::MouseCursor::IBeam;
+
+        return Graphics::MouseCursor::Default;
+    }();
+
+    if (!(getMouseCursor() == cursor))
+        setMouseCursor(cursor);
+
+    if (link == hoveredLink)
+        return;
+
+    hoveredLink = link;
+    repaint();
 }
 
 void NotifyUserPrompt::mouseMove(const MouseEvent& event)
 {
+    updateHoveredLink(event.position);
+
     const auto button = findButtonAt(event.position);
     const auto overHeader = layout.header.contains(event.position);
 
@@ -368,6 +568,8 @@ void NotifyUserPrompt::mouseMove(const MouseEvent& event)
 void NotifyUserPrompt::mouseExit(const MouseEvent&)
 {
     hoveredButton.reset();
+    hoveredLink.reset();
+    setMouseCursor(Graphics::MouseCursor::Default);
     isHeaderHovered = false;
     repaint();
 }
@@ -398,18 +600,81 @@ void NotifyUserPrompt::paintHeader(UI::Graphics& g) const
     g.drawLine({header.x, dividerY}, {header.x + header.w, dividerY}, dividerThickness);
 }
 
+void NotifyUserPrompt::paintContentSelection(UI::Graphics& g,
+                                             std::size_t lineIndex,
+                                             float lineTop) const
+{
+    const auto line = layout.contentLines[lineIndex];
+    const auto selectedOnLine = findSpanOnLine(selection.getSpan(), line);
+
+    if (selectedOnLine.isEmpty())
+        return;
+
+    const auto lineText = getWrappedLineText(text.content, line);
+    const auto startX = measureText(lineText.substr(0, selectedOnLine.begin), contentFont);
+    const auto endX = measureText(lineText.substr(0, selectedOnLine.end), contentFont);
+
+    g.setColour(toColor(theme.selection));
+    g.fillRect({layout.content.x + startX, lineTop, endX - startX, layout.contentLineHeight});
+}
+
+void NotifyUserPrompt::paintLinkPiece(UI::Graphics& g,
+                                      const std::string& piece,
+                                      Point start,
+                                      bool isHovered) const
+{
+    const auto linkColour = toColor(theme.ansi[linkColourIndex]);
+    const auto underlineY = start.y + linkUnderlineGap;
+    const auto pieceWidth = measureText(piece, contentFont);
+
+    g.setColour(isHovered ? linkColour.brighter(hoverBrightening) : linkColour);
+    g.drawText(piece, start);
+    g.drawLine({start.x, underlineY}, {start.x + pieceWidth, underlineY}, dividerThickness);
+}
+
+void NotifyUserPrompt::paintContentText(UI::Graphics& g,
+                                        std::size_t lineIndex,
+                                        float baseline) const
+{
+    const auto line = layout.contentLines[lineIndex];
+    const auto lineText = getContentLineText(lineIndex);
+    const auto findPieceStart = [&](std::size_t byteOnLine) {
+        return Point {layout.content.x + measureText(lineText.substr(0, byteOnLine), contentFont),
+                      baseline};
+    };
+    auto drawnUpTo = std::size_t {0};
+
+    for (auto linkIndex = std::size_t {0}; hasLinkOpener() && linkIndex < links.size(); ++linkIndex)
+    {
+        const auto linkOnLine = findSpanOnLine(links[linkIndex], line);
+
+        if (linkOnLine.isEmpty())
+            continue;
+
+        g.setColour(toColor(theme.foreground));
+        g.drawText(lineText.substr(drawnUpTo, linkOnLine.begin - drawnUpTo),
+                   findPieceStart(drawnUpTo));
+        paintLinkPiece(g,
+                       lineText.substr(linkOnLine.begin, linkOnLine.end - linkOnLine.begin),
+                       findPieceStart(linkOnLine.begin),
+                       hoveredLink == linkIndex);
+        drawnUpTo = linkOnLine.end;
+    }
+
+    g.setColour(toColor(theme.foreground));
+    g.drawText(lineText.substr(drawnUpTo), findPieceStart(drawnUpTo));
+}
+
 void NotifyUserPrompt::paintContent(UI::Graphics& g) const
 {
     g.setFont(contentFont);
-    g.setColour(toColor(theme.foreground));
 
-    const auto lineHeight = g.lineHeight() * contentLineSpacing;
-    auto baseline = layout.contentTop + g.ascent();
-
-    for (const auto& line: layout.contentLines)
+    for (auto lineIndex = std::size_t {0}; lineIndex < layout.contentLines.size(); ++lineIndex)
     {
-        g.drawText(line, Point {outerPadding, baseline});
-        baseline += lineHeight;
+        const auto lineTop =
+            layout.content.y + static_cast<float>(lineIndex) * layout.contentLineHeight;
+        paintContentSelection(g, lineIndex, lineTop);
+        paintContentText(g, lineIndex, lineTop + g.ascent());
     }
 }
 

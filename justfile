@@ -56,6 +56,15 @@ test-file-changes: configure
 test-file-changes-on-host host *options:
     scripts/test-recipe-on-host.sh {{host}} test-file-changes {{options}}
 
+[doc("Build and run the tests of text wrapping and selection, and of the ct notify-user window's links, selection and copy shortcut")]
+test-notify-user-text: configure
+    {{deps}} cmake --build {{build_dir}} --target CowTermPanelTests
+    {{deps}} ctest --test-dir {{build_dir}} --output-on-failure -R "TextLayout|TextSelection|NotifyUserPrompt"
+
+# Run just test-notify-user-text on another machine (Linux, macOS or Windows over git-bash) against this working tree; --remove deletes its folder there
+test-notify-user-text-on-host host *options:
+    scripts/test-recipe-on-host.sh {{host}} test-notify-user-text {{options}}
+
 [doc("Build and run the tests of the phone's build stamp: the hello that carries it, the daemon listing its clients, and when the Mac notifies")]
 test-phone-build-stamp: configure
     {{deps}} cmake --build {{build_dir}} --target CowTermPaneSizeOwnerTests CowTermDaemonPhoneProtocolTests
@@ -322,6 +331,11 @@ check-narrow-resize-on-host host *arguments:
 [macos]
 check-show-user: build
     scripts/check-show-user.sh {{build_dir}}
+
+[doc("Build, then show a ct notify-user window with a wrapped URL on a separate development instance (never the installed app) and capture the display to build/renders/notify-user-links.png")]
+[macos]
+show-notify-user-example: build
+    scripts/show-notify-user-example.sh {{build_dir}}
 
 # Reach a host's daemon through the in-app ssh link from the command line
 ios-probe-ssh *arguments:

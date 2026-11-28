@@ -119,15 +119,19 @@ nano_add_executable(CowTermNotifyUserTests
             UserReplyTests.cpp
         TARGETS CowTerm::Multiplexer)
 
-# The overlay panels' shared list layout and key mapping, and the text
-# splitting, wrapping and editing they and `ct notify-user` use.
+# The overlay panels' shared list layout and key mapping, the text
+# splitting, wrapping and editing they and `ct notify-user` use, and the
+# notify-user window's links and text selection.
 nano_add_executable(CowTermPanelTests
         SOURCES
             OverlayPanelTests.cpp
             SearchFieldTests.cpp
             TextLayoutTests.cpp
+            TextSelectionTests.cpp
+            NotifyUserPromptTests.cpp
             ../Terminal/OverlayPanel.cpp
             ../Terminal/SearchField.cpp
+            ../Terminal/NotifyUserPrompt.cpp
         TARGETS CowTerm::TerminalView CowTerm::Multiplexer eacp-ui emberstore FrecencySearch SearchKeys SessionLog PondApp)
 
 target_include_directories(CowTermPanelTests PRIVATE ../Terminal)

@@ -2,6 +2,7 @@
 
 #include "Multiplexer/Config.h"
 #include "Multiplexer/TextLayout.h"
+#include "Multiplexer/TextSelection.h"
 
 #include <eacp/UI/UI.h>
 
@@ -24,7 +25,8 @@ struct NotifyUserPromptText
 };
 
 // The body of a `ct notify-user` window: a header naming the pane (click it to
-// jump there), the message wrapped to the width, one button per option, an
+// jump there), the message wrapped to the width (drag to select it, Cmd+C or
+// Ctrl+C to copy, click a URL in it to open it), one button per option, an
 // optional single-line answer field, and Show pane / Dismiss.
 class NotifyUserPrompt final : public eacp::UI::Component
 {
@@ -39,10 +41,17 @@ public:
     eacp::Callback onDismissed = [] {};
     eacp::Callback onShowPane = [] {};
 
+    // Unset, URLs in the message are plain text.
+    std::function<void(const std::string& url)> onOpenLink;
+
+    std::string getSelectedText() const;
+
     void paint(eacp::UI::Graphics& g) override;
     void resized() override;
     bool keyDown(const eacp::UI::KeyEvent& event) override;
     void mouseDown(const eacp::UI::MouseEvent& event) override;
+    void mouseDrag(const eacp::UI::MouseEvent& event) override;
+    void mouseUp(const eacp::UI::MouseEvent& event) override;
     void mouseMove(const eacp::UI::MouseEvent& event) override;
     void mouseExit(const eacp::UI::MouseEvent& event) override;
 
@@ -66,8 +75,10 @@ private:
     struct Layout
     {
         eacp::UI::Rect header;
-        std::vector<std::string> contentLines;
-        float contentTop = 0.0f;
+        std::vector<WrappedLine> contentLines;
+        bool isContentCut = false;
+        float contentLineHeight = 0.0f;
+        eacp::UI::Rect content;
         std::vector<Button> buttons;
         std::optional<eacp::UI::Rect> typedResponseField;
         float height = 0.0f;
@@ -96,11 +107,28 @@ private:
     void answerWithOptionNumber(std::size_t number);
     void pasteIntoTypedResponse();
     void deleteLastTypedCharacter();
+    void answerWithReturnKey();
     void answerWithOptionShortcut(const std::string& typed);
     void editTypedResponse(const eacp::UI::KeyEvent& event);
+    void copySelection() const;
+
+    bool hasLinkOpener() const;
+    std::string getContentLineText(std::size_t lineIndex) const;
+    long findContentLineIndexAt(float y) const;
+    std::size_t findContentByteNearest(eacp::UI::Point position) const;
+    std::optional<std::size_t> findContentByteUnder(eacp::UI::Point position) const;
+    std::optional<std::size_t> findLinkAt(eacp::UI::Point position) const;
+    void startSelectionAt(const eacp::UI::MouseEvent& event);
+    void updateHoveredLink(eacp::UI::Point position);
 
     void paintHeader(eacp::UI::Graphics& g) const;
     void paintContent(eacp::UI::Graphics& g) const;
+    void paintContentSelection(eacp::UI::Graphics& g, std::size_t lineIndex, float lineTop) const;
+    void paintContentText(eacp::UI::Graphics& g, std::size_t lineIndex, float baseline) const;
+    void paintLinkPiece(eacp::UI::Graphics& g,
+                        const std::string& piece,
+                        eacp::UI::Point start,
+                        bool isHovered) const;
     void paintTypedResponseField(eacp::UI::Graphics& g) const;
     void paintButton(eacp::UI::Graphics& g, const Button& button, bool isHovered) const;
 
@@ -110,6 +138,12 @@ private:
     Layout layout;
     std::optional<std::size_t> hoveredButton;
     bool isHeaderHovered = false;
+
+    std::vector<ByteSpan> links;
+    std::optional<std::size_t> hoveredLink;
+    std::optional<std::size_t> pressedLink;
+    TextSelection selection;
+    bool isSelecting = false;
 
     eacp::UI::Font titleFont;
     eacp::UI::Font subtitleFont;

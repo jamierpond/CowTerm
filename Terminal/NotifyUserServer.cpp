@@ -1,5 +1,6 @@
 #include "NotifyUserServer.h"
 
+#include "Command.h"
 #include "NotifyUserPrompt.h"
 
 #include <eacp/Graphics/Window/Window.h>
@@ -69,6 +70,7 @@ void NotifyUserServer::showPromptForRequest(const Asker& asker, const NotifyUser
     prompt.prompt.onAnswered = [this, &prompt](const std::string& answer)
     { prompts.answer(prompt, {answer}); };
     prompt.prompt.onDismissed = [this, &prompt] { prompts.answer(prompt, {}); };
+    prompt.prompt.onOpenLink = [](const std::string& url) { openInBrowser(url); };
 
     const auto widthAsFloat = static_cast<float>(promptWindowWidth);
     const auto height = prompt.prompt.calculateHeightForWidth(widthAsFloat);

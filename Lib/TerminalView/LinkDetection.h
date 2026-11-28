@@ -44,6 +44,9 @@ struct TextRange
 // punctuation and unmatched closing brackets left off.
 std::optional<TextRange> findUrlAround(std::string_view text, std::size_t byteIndex);
 
+// Every URL findUrlAround would find in text, in order.
+std::vector<TextRange> findEveryUrlIn(std::string_view text);
+
 std::optional<DetectedLink> findLinkAt(const TermScreen& screen, CellRef cell);
 
 // The rule a copy shares with findLinkAt for a row a program broke itself,

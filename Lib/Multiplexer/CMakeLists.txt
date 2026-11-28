@@ -48,6 +48,7 @@ add_library(CowTermMultiplexer STATIC
         ShowUserProtocol.cpp
         SshBridgeLink.cpp
         TextLayout.cpp
+        TextSelection.cpp
         UnreadMark.cpp
         UserReply.cpp
         ActivityReports.cpp

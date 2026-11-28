@@ -33,8 +33,22 @@ std::string truncateTextToWidthOrDrop(const std::string& source,
                                       float width,
                                       const TextWidthMeasurer& measureWidth);
 
+// Where one wrapped line sits in the text it was wrapped from, in bytes.
+struct WrappedLine
+{
+    std::size_t start = 0;
+    std::size_t length = 0;
+};
+
+std::string getWrappedLineText(const std::string& source, WrappedLine line);
+
 // Word-wraps each line of source to width; a word wider than a whole line
-// breaks between codepoints.
+// breaks between codepoints. A soft wrap drops the one space it breaks at.
+std::vector<WrappedLine> wrapTextToWidthKeepingPositions(const std::string& source,
+                                                         float width,
+                                                         const TextWidthMeasurer& measureWidth);
+
+// The text of each line wrapTextToWidthKeepingPositions finds.
 std::vector<std::string> wrapTextToWidth(const std::string& source,
                                          float width,
                                          const TextWidthMeasurer& measureWidth);

@@ -15,73 +15,73 @@ constexpr auto ellipsis = "…";
 // A cut that keeps fewer characters than this, besides the ellipsis, says nothing.
 constexpr auto fewestCharactersWorthKeeping = std::size_t {4};
 
-// Takes the longest prefix of word that fits (at least one codepoint) off the
-// front of word and returns it.
-std::string takeWidestFittingPrefix(std::string& word,
-                                    float width,
-                                    const TextWidthMeasurer& measureWidth)
+struct ParagraphWrapper
 {
-    auto piece = std::string {};
-    auto cut = std::size_t {0};
+    const std::string& source;
+    float width = 0.0f;
+    const TextWidthMeasurer& measureWidth;
+    std::vector<WrappedLine>& lines;
 
-    while (cut < word.size())
+    bool fits(WrappedLine candidate) const
     {
-        const auto next = findNextCodepointEnd(word, cut);
-
-        if (!piece.empty() && measureWidth(word.substr(0, next)) > width)
-            break;
-
-        piece = word.substr(0, next);
-        cut = next;
+        return measureWidth(getWrappedLineText(source, candidate)) <= width;
     }
 
-    word.erase(0, cut);
-    return piece;
-}
-
-void wrapParagraphToWidth(const std::string& paragraph,
-                          float width,
-                          const TextWidthMeasurer& measureWidth,
-                          std::vector<std::string>& lines)
-{
-    const auto fits = [&](const std::string& candidate)
-    { return measureWidth(candidate) <= width; };
-
-    auto line = std::string {};
-    auto start = std::size_t {0};
-
-    while (start <= paragraph.size())
+    // Takes the longest prefix of word that fits (at least one codepoint) off
+    // the front of word and returns it.
+    WrappedLine takeWidestFittingPrefix(WrappedLine& word) const
     {
-        const auto end = std::min(paragraph.find(' ', start), paragraph.size());
-        auto word = paragraph.substr(start, end - start);
-        start = end + 1;
+        auto piece = WrappedLine {word.start, 0};
 
-        auto joined = line;
-
-        if (!joined.empty())
-            joined += ' ';
-
-        joined += word;
-
-        if (fits(joined))
+        while (piece.length < word.length)
         {
-            line = joined;
-            continue;
+            const auto next = findNextCodepointEnd(source, word.start + piece.length) - word.start;
+
+            if (piece.length > 0 && !fits({word.start, next}))
+                break;
+
+            piece.length = next;
         }
 
-        if (!line.empty())
-            lines.push_back(line);
-
-        // A width under one character (a view not laid out yet) still ends:
-        // each line takes at least one codepoint.
-        while (!word.empty() && !fits(word))
-            lines.push_back(takeWidestFittingPrefix(word, width, measureWidth));
-
-        line = word;
+        word = {word.start + piece.length, word.length - piece.length};
+        return piece;
     }
 
-    lines.push_back(line);
-}
+    // Each line is a run of the source: words joined by the single space
+    // between them, or a piece of a word too wide for a line.
+    void wrapParagraph(std::size_t paragraphStart, std::size_t paragraphEnd) const
+    {
+        auto line = WrappedLine {paragraphStart, 0};
+        auto start = paragraphStart;
+
+        while (start <= paragraphEnd)
+        {
+            const auto end = std::min(source.find(' ', start), paragraphEnd);
+            auto word = WrappedLine {start, end - start};
+            start = end + 1;
+
+            const auto joined = line.length == 0 ? word : WrappedLine {line.start, end - line.start};
+
+            if (fits(joined))
+            {
+                line = joined;
+                continue;
+            }
+
+            if (line.length > 0)
+                lines.push_back(line);
+
+            // A width under one character (a view not laid out yet) still ends:
+            // each line takes at least one codepoint.
+            while (word.length > 0 && !fits(word))
+                lines.push_back(takeWidestFittingPrefix(word));
+
+            line = word;
+        }
+
+        lines.push_back(line);
+    }
+};
 std::size_t countCodepoints(const std::string& text)
 {
     return static_cast<std::size_t>(std::ranges::count_if(text, [](char byte) { return !isUtf8ContinuationByte(byte); }));
@@ -183,14 +183,39 @@ std::string truncateTextToWidthOrDrop(const std::string& source,
     return truncated;
 }
 
+std::string getWrappedLineText(const std::string& source, WrappedLine line)
+{
+    return source.substr(line.start, line.length);
+}
+
+std::vector<WrappedLine> wrapTextToWidthKeepingPositions(const std::string& source,
+                                                         float width,
+                                                         const TextWidthMeasurer& measureWidth)
+{
+    auto lines = std::vector<WrappedLine> {};
+    const auto wrapper = ParagraphWrapper {source, width, measureWidth, lines};
+    auto paragraphStart = std::size_t {0};
+
+    while (true)
+    {
+        const auto paragraphEnd = std::min(source.find('\n', paragraphStart), source.size());
+        wrapper.wrapParagraph(paragraphStart, paragraphEnd);
+
+        if (paragraphEnd == source.size())
+            return lines;
+
+        paragraphStart = paragraphEnd + 1;
+    }
+}
+
 std::vector<std::string> wrapTextToWidth(const std::string& source,
                                          float width,
                                          const TextWidthMeasurer& measureWidth)
 {
     auto lines = std::vector<std::string> {};
 
-    for (const auto& paragraph: splitAtSeparator(source, '\n'))
-        wrapParagraphToWidth(paragraph, width, measureWidth, lines);
+    for (const auto line: wrapTextToWidthKeepingPositions(source, width, measureWidth))
+        lines.push_back(getWrappedLineText(source, line));
 
     return lines;
 }

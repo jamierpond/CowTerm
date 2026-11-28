@@ -99,3 +99,20 @@ auto tWrapNarrowerThanACharacter = test("TextLayout/wrapTextToWidthEndsWhenNoCha
     check(wrapTextToWidth("ab", widthOfAViewNotLaidOut, oneUnitPerByte) == Lines {"a", "b", ""});
     check(wrapTextToWidth("ab cd", widthLessThanNothing, oneUnitPerByte) == Lines {"a", "b", "c", "d", ""});
 };
+
+auto tWrapKeepsPositions = test("TextLayout/wrapTextToWidthKeepingPositionsPointsEachLineIntoTheSource") = []
+{
+    const auto source = std::string {"one two\nabcdefgh  x"};
+    const auto lines = wrapTextToWidthKeepingPositions(source, 3.f, oneUnitPerByte);
+
+    check(lines.size() == 6);
+
+    for (const auto line: lines)
+        check(source.compare(line.start, line.length, getWrappedLineText(source, line)) == 0);
+
+    check(getWrappedLineText(source, lines[0]) == "one");
+    check(lines[1].start == 4, "the space the wrap broke at is on neither line");
+    check(lines[2].start == 8, "a new paragraph starts after its line break");
+    check(getWrappedLineText(source, lines[4]) == "gh ");
+    check(getWrappedLineText(source, lines[5]) == "x");
+};

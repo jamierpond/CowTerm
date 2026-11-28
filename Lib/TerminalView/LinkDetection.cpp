@@ -437,27 +437,6 @@ void addUrlsInRun(std::string_view text, TextRange run, std::vector<TextRange>& 
     }
 }
 
-std::vector<TextRange> findEveryUrlIn(std::string_view text)
-{
-    auto urls = std::vector<TextRange> {};
-    auto byte = std::size_t {0};
-
-    while (byte < text.size())
-    {
-        if (!isUrlByte(text[byte]))
-        {
-            ++byte;
-            continue;
-        }
-
-        const auto run = findUrlByteRunAround(text, byte);
-        addUrlsInRun(text, run, urls);
-        byte = run.end;
-    }
-
-    return urls;
-}
-
 bool isOpenableHyperlinkCell(const TermScreen& screen, const Cell& cell)
 {
     return cell.hyperlink != noHyperlink
@@ -517,6 +496,27 @@ std::optional<TextRange> findUrlAround(std::string_view text, std::size_t byteIn
         return std::nullopt;
 
     return TextRange {*start, end};
+}
+
+std::vector<TextRange> findEveryUrlIn(std::string_view text)
+{
+    auto urls = std::vector<TextRange> {};
+    auto byte = std::size_t {0};
+
+    while (byte < text.size())
+    {
+        if (!isUrlByte(text[byte]))
+        {
+            ++byte;
+            continue;
+        }
+
+        const auto run = findUrlByteRunAround(text, byte);
+        addUrlsInRun(text, run, urls);
+        byte = run.end;
+    }
+
+    return urls;
 }
 
 std::optional<DetectedLink> findLinkAt(const TermScreen& screen, CellRef cell)

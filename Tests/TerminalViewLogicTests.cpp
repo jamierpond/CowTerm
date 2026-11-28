@@ -352,6 +352,17 @@ auto tUrlTrimsPunctuation = test("Links/urlLeavesOffTrailingPunctuationAndUnmatc
     check(findUrlTextAround("https://", insideUrl - 1).empty(), "a bare scheme is no link");
 };
 
+auto tEveryUrlInText = test("Links/findsEveryUrlInTextInOrder") = []
+{
+    constexpr auto text = std::string_view {"a https://a.test/x. then (http://b.test) and ftp://c"};
+    const auto urls = findEveryUrlIn(text);
+
+    check(urls.size() == 2);
+    check(text.substr(urls[0].begin, urls[0].end - urls[0].begin) == "https://a.test/x");
+    check(text.substr(urls[1].begin, urls[1].end - urls[1].begin) == "http://b.test");
+    check(findEveryUrlIn("no links here").empty());
+};
+
 auto tUrlAcrossSoftWrap = test("Links/urlRunsAcrossSoftWrappedRows") = []
 {
     const auto parsed = ParsedScreen {"go https://a.test/long/path ok"};
