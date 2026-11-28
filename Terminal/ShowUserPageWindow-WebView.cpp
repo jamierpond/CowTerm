@@ -1,7 +1,12 @@
 #include "ShowUserPageWindow.h"
 
+#include "Command.h"
+
 #include <eacp/Graphics/Window/Window.h>
 #include <eacp/WebView/WebView.h>
+
+#include <array>
+#include <string>
 
 namespace term
 {
@@ -14,6 +19,8 @@ constexpr auto pageWindowHeight = 560;
 constexpr auto pageWindowMinimumWidth = 320;
 constexpr auto pageWindowMinimumHeight = 240;
 constexpr auto respondMessageName = "cowtermRespond";
+constexpr auto openLinkMessageName = "cowtermOpenLink";
+constexpr auto schemesOpenedInTheBrowser = std::array {"http://", "https://", "mailto:"};
 
 // Installed before the page's own scripts. JSON.stringify never writes a line
 // break, so what ct prints is always one line.
@@ -25,6 +32,44 @@ constexpr auto cowtermObjectScript = R"JS((function () {
     }
     Object.defineProperty(window, "cowterm", { value: Object.freeze({ respond: respond }) });
 })();)JS";
+
+// A link to a web page or an email address opens in the user's browser: the
+// page window has no address bar or back button, and none of their logins.
+constexpr auto openLinksInBrowserScript = R"JS((function () {
+    function isOpenedInTheBrowser(url) {
+        return /^(https?:\/\/|mailto:)/i.test(url);
+    }
+    function openInBrowser(url) {
+        window.webkit.messageHandlers.cowtermOpenLink.postMessage(String(url));
+    }
+    document.addEventListener("click", function (event) {
+        var link = event.target.closest ? event.target.closest("a[href]") : null;
+        if (!link || !isOpenedInTheBrowser(link.href)) return;
+        event.preventDefault();
+        openInBrowser(link.href);
+    }, true);
+    var openInPage = window.open;
+    window.open = function (url) {
+        if (!isOpenedInTheBrowser(String(url))) return openInPage.apply(window, arguments);
+        openInBrowser(url);
+        return null;
+    };
+})();)JS";
+
+bool isOpenedInTheBrowser(const std::string& url)
+{
+    for (const auto& scheme: schemesOpenedInTheBrowser)
+        if (url.starts_with(scheme))
+            return true;
+
+    return false;
+}
+
+void openLinkInBrowser(const std::string& url)
+{
+    if (isOpenedInTheBrowser(url))
+        openInBrowser(url);
+}
 
 Graphics::WebView::Options makeWebViewOptions()
 {
@@ -51,6 +96,8 @@ struct ShowUserPageWindow::Native
         webView.addScriptMessageHandler(respondMessageName,
                                         [&owner](const std::string& json)
                                         { owner.onFinished(UserReply {json}); });
+        webView.addUserScript(openLinksInBrowserScript, true);
+        webView.addScriptMessageHandler(openLinkMessageName, openLinkInBrowser);
         webView.loadHTML(page.html);
         webView.focusContent();
     }
