@@ -290,6 +290,15 @@ check-claude-chat: build
     {{deps}} cmake --build {{build_dir}} --target CowTermRenderClaudeChat
     scripts/check-claude-chat.sh {{build_dir}}
 
+[doc('Build the headless ct and cowtermd in build-headless without installing them')]
+build-headless:
+    {{deps}} cmake -S . -B build-headless -G "{{generator}}" -DCMAKE_BUILD_TYPE={{build_type}} -DCOWTERM_HEADLESS=ON
+    {{deps}} cmake --build build-headless --target CowTermDaemon CowTermCli
+
+# Run just build-headless on another machine (Linux, macOS or Windows over git-bash) against this working tree; --remove deletes its folder there
+build-headless-on-host host *options:
+    scripts/test-recipe-on-host.sh {{host}} build-headless {{options}}
+
 [doc("Build and run the tests of the Claude session list, chat and pane matching")]
 test-claude-chat: configure
     {{deps}} cmake --build {{build_dir}} --target CowTermClaudeSessionsTests CowTermDaemonPaneProcessesTests
