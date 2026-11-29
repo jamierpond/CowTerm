@@ -267,6 +267,10 @@ ios-screenshots:
     scripts/screenshot-ios-pane-screen.sh
     scripts/screenshot-ios-overview.sh {{screenshot_folder}}
 
+# Pair and install the iPhone app as soon as the phone is unlocked, trying every five minutes for up to ten hours, detached
+ios-device-when-unlocked phone="pond":
+    nohup scripts/install-on-phone-when-unlocked.sh {{phone}} > /dev/null 2>&1 &
+
 # Screenshot the phone's Claude session list and a live chat from real hosts, in a simulator of its own
 ios-screenshots-claude destinations="jamiepond@macprorack,jamiepond@tamby=jamies-mac-mini.tail8acf23.ts.net" output=(screenshot_folder / "claude"): ios-build
     scripts/screenshot-ios-claude.sh {{destinations}} {{output}}
