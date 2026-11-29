@@ -25,6 +25,10 @@ public:
     void showChat(const term::claude::ListedSession& session);
     void showWhatChanged();
 
+    // Opens the chat of the newest session whose claude runs, once one is
+    // listed (--claude-chat, for a screenshot without a finger).
+    void openNewestRunningSessionWhenListed();
+
     // Back from the list, to the screen the phone came from.
     std::function<void()> onClosed = [] {};
 
@@ -48,10 +52,12 @@ private:
 
     void openSession(const term::claude::ListedSession& session);
     void openPaneOfWatchedChat();
+    void openNewestRunningSessionIfWanted();
 
     term::claude::SessionDirectory& directory;
     term::Theme theme;
     eacp::UI::ComponentHost host;
     Panel panel;
+    bool opensNewestRunningSession = false;
 };
 } // namespace cowterm::mobile

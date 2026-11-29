@@ -83,8 +83,32 @@ void ClaudeScreen::openPaneOfWatchedChat()
         onOpenPane(watched->session.row.host, *watched->session.paneId);
 }
 
+void ClaudeScreen::openNewestRunningSessionWhenListed()
+{
+    opensNewestRunningSession = true;
+    showWhatChanged();
+}
+
+void ClaudeScreen::openNewestRunningSessionIfWanted()
+{
+    if (!opensNewestRunningSession)
+        return;
+
+    for (const auto& session: directory.getSessionList().sessions)
+    {
+        if (session.row.activity != SessionActivity::NotRunning)
+        {
+            opensNewestRunningSession = false;
+            showChat(session);
+            return;
+        }
+    }
+}
+
 void ClaudeScreen::showWhatChanged()
 {
+    openNewestRunningSessionIfWanted();
+
     const auto now = ahp::getCurrentTimeInMilliseconds();
     panel.list.setList(directory.getSessionList(), now);
 

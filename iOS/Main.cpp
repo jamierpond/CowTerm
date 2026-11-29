@@ -90,6 +90,7 @@ struct LaunchOptions
     std::vector<cowterm::mobile::DiffViewLaunchStep> diffViewSteps;
     bool showsOverview = false;
     bool showsClaude = false;
+    bool showsClaudeChat = false;
     std::string sessionToOpen;
     std::string projectToOpen;
     std::string searchQuery;
@@ -139,6 +140,7 @@ constexpr LaunchSwitch launchSwitches[] = {
     {"--claude-prompt", &LaunchOptions::showsClaudePrompt},
     {"--overview", &LaunchOptions::showsOverview},
     {"--claude", &LaunchOptions::showsClaude},
+    {"--claude-chat", &LaunchOptions::showsClaudeChat},
     {"--tap-after-overview", &LaunchOptions::tapsPaneAfterOverview},
     {"--drag-after-menu", &LaunchOptions::dragsPaneAfterMenu},
 };
@@ -556,7 +558,7 @@ struct CowTermMobileApp
             phoneOverview->openNotificationTargetOnceListed({host, {}, paneId});
         };
 
-        if (launchOptions.showsClaude)
+        if (launchOptions.showsClaude || launchOptions.showsClaudeChat)
             showClaude();
     }
 
@@ -568,7 +570,10 @@ struct CowTermMobileApp
         LOG("claude: shown");
         leaveOverview();
         tellPhoneWhetherThePaneScreenIsUp(false);
-        claudeBinding->showOn(screens);
+        auto& claudeScreen = claudeBinding->showOn(screens);
+
+        if (launchOptions.showsClaudeChat)
+            claudeScreen.openNewestRunningSessionWhenListed();
     }
 
     // While the pane screen is up the phone tells the pane's daemon Jamie is
