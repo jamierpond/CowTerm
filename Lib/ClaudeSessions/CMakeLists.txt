@@ -25,3 +25,9 @@ target_link_libraries(CowTermClaudeSessions PUBLIC AgentHostProtocol JsonFields 
 add_library(CowTerm::ClaudeSessions ALIAS CowTermClaudeSessions)
 
 set_default_target_setting(CowTermClaudeSessions)
+
+# The phone's way to each machine's host: an ssh channel inside the app.
+if (TARGET CowTerm::EmbeddedSsh)
+    target_sources(CowTermClaudeSessions PRIVATE EmbeddedSshAgentHostLink.cpp)
+    target_link_libraries(CowTermClaudeSessions PUBLIC CowTerm::EmbeddedSsh)
+endif ()

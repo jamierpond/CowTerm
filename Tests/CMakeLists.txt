@@ -162,10 +162,11 @@ nano_add_executable(CowTermPaneScreenTests
             ../iOS/OutputWatchingShell.cpp
             ../iOS/DiffViewScreen.cpp
             ../iOS/ScreenStack.cpp
+            ../iOS/ClaudeScreen.cpp
             ../iOS/ScreenAwake-Default.cpp
             ../Terminal/PasteConfirmation.cpp
             ../Terminal/NotifyUserPrompt.cpp
-        TARGETS eacp-graphics eacp-ui CowTerm::Phone CowTerm::TerminalView CowTerm::Multiplexer)
+        TARGETS eacp-graphics eacp-ui CowTerm::Phone CowTerm::ClaudeChatViews CowTerm::TerminalView CowTerm::Multiplexer)
 
 target_include_directories(CowTermPaneScreenTests PRIVATE ../iOS ../Terminal)
 endif ()
@@ -417,6 +418,17 @@ nano_add_executable(CowTermDaemonUnreadTests
 target_compile_definitions(CowTermDaemonUnreadTests
         PRIVATE COWTERM_DAEMON_PATH="$<TARGET_FILE:CowTermDaemon>")
 add_dependencies(CowTermDaemonUnreadTests CowTermDaemon)
+
+# The daemon's pane-processes answer over IPC, for matching a Claude session
+# to its pane.
+nano_add_executable(CowTermDaemonPaneProcessesTests
+        SOURCES
+            DaemonPaneProcessesTests.cpp
+        TARGETS CowTerm::Multiplexer CowTerm::Shell eacp-network)
+
+target_compile_definitions(CowTermDaemonPaneProcessesTests
+        PRIVATE COWTERM_DAEMON_PATH="$<TARGET_FILE:CowTermDaemon>")
+add_dependencies(CowTermDaemonPaneProcessesTests CowTermDaemon)
 
 # The Claude session list and chat models: claude-agent-host's rows and chat
 # state read into what the views show, which pane a session runs in, and a

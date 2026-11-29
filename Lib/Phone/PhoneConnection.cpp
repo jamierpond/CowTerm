@@ -499,6 +499,12 @@ void PhoneConnection::askForLastInput(const std::string& askedHost)
     daemon.send(proto::make("info"));
 }
 
+void PhoneConnection::sendToDaemonOf(const std::string& toHost, const std::string& message)
+{
+    if (auto* remote = RemoteHosts::find(toHost))
+        remote->getDaemon().send(message);
+}
+
 void PhoneConnection::handleUnhandledMessage(const std::string& fromHost,
                                              const std::string& verb,
                                              const std::string& body)
@@ -513,7 +519,7 @@ void PhoneConnection::handleUnhandledMessage(const std::string& fromHost,
     }
 
     if (verb != "last-input")
-        return;
+        return onOtherDaemonMessage(fromHost, verb, body);
 
     hostsThatAnsweredLastInput.insert(fromHost);
 

@@ -12,12 +12,28 @@ ScreenStack::ScreenStack(eacp::Graphics::View& paneScreenToUse)
 
 OverviewScreen& ScreenStack::showOverview()
 {
+    removeViewAndDestroyItSoon(*this, claude);
     return showCoverRemovingTheOtherCover(overview, diffView);
 }
 
 DiffViewScreen& ScreenStack::showDiffView()
 {
+    removeViewAndDestroyItSoon(*this, claude);
     return showCoverRemovingTheOtherCover(diffView, overview);
+}
+
+ClaudeScreen& ScreenStack::showClaude(term::claude::SessionDirectory& directory, const term::AppConfig& config)
+{
+    removeViewAndDestroyItSoon(*this, overview);
+    removeViewAndDestroyItSoon(*this, diffView);
+
+    if (claude == nullptr)
+    {
+        claude = std::make_unique<ClaudeScreen>(directory, config);
+        coverPaneScreen(*claude);
+    }
+
+    return *claude;
 }
 
 template <typename Cover, typename OtherCover>
@@ -47,6 +63,7 @@ void ScreenStack::showPaneScreen()
 {
     removeViewAndDestroyItSoon(*this, overview);
     removeViewAndDestroyItSoon(*this, diffView);
+    removeViewAndDestroyItSoon(*this, claude);
     showOrHideLettingTouchesThrough(paneScreen, true);
 }
 
@@ -64,6 +81,14 @@ std::optional<std::reference_wrapper<DiffViewScreen>> ScreenStack::findDiffView(
         return std::nullopt;
 
     return *diffView;
+}
+
+std::optional<std::reference_wrapper<ClaudeScreen>> ScreenStack::findClaude()
+{
+    if (claude == nullptr)
+        return std::nullopt;
+
+    return *claude;
 }
 
 void ScreenStack::resized()

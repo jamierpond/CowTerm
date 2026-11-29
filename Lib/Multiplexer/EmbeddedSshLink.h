@@ -3,6 +3,7 @@
 #include "BridgeLink.h"
 #include "RemoteLocation.h"
 
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -83,6 +84,37 @@ private:
     void stopTransport() override;
     void handleEnd(int exitCode, const std::string& errorOutput, BridgeFailureKind kind);
 
+    std::shared_ptr<EmbeddedSshConnection> connection;
+    std::shared_ptr<bool> alive = std::make_shared<bool>(true);
+};
+// Any command on an ssh exec channel opened inside this process, its output
+// handed to the main thread as it arrives: what the phone runs
+// claude-agent-host --stdio through. Main-thread object.
+class EmbeddedSshCommand
+{
+public:
+    EmbeddedSshCommand(const SshDestination& destination,
+                       const SshCredentials& credentials,
+                       const std::string& remoteCommand);
+    ~EmbeddedSshCommand();
+
+    EmbeddedSshCommand(const EmbeddedSshCommand&) = delete;
+    EmbeddedSshCommand& operator=(const EmbeddedSshCommand&) = delete;
+
+    // onOutput and onEnded are taken as they are when start is called.
+    void start();
+    void write(const std::string& bytes);
+
+    std::function<void(const std::string& bytes)> onOutput = [](const std::string&) {};
+
+    // The command's exit code, or sshFailedExitCode with ssh's words for why
+    // no channel opened.
+    std::function<void(int exitCode, const std::string& errorOutput)> onEnded = [](int, const std::string&) {};
+
+private:
+    SshDestination destination;
+    SshCredentials credentials;
+    std::string remoteCommand;
     std::shared_ptr<EmbeddedSshConnection> connection;
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);
 };

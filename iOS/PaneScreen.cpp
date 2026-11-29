@@ -448,6 +448,7 @@ std::vector<MenuAction> PaneScreen::listMenuActions()
         {"Search", "", false},
         {"Text size", "pinch", false},
         {"Diff", "diff", true, [this] { actions.onDiffView(); }},
+        {"Claude sessions", "", true, [this] { actions.onClaude(); }},
         {"Close pane", "", false},
     };
 }

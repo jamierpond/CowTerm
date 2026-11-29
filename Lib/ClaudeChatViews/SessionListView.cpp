@@ -24,6 +24,8 @@ constexpr auto columnGap = 12.0f;
 constexpr auto cornerRadius = 6.0f;
 constexpr auto outlineThickness = 1.5f;
 constexpr auto pageRowCount = 10;
+constexpr auto buttonPadding = 10.0f;
+constexpr auto buttonOutlineThickness = 1.0f;
 constexpr auto heading = "Claude sessions";
 constexpr auto emptyText = "No Claude sessions yet.";
 
@@ -109,6 +111,19 @@ void SessionListView::setKeyHint(std::string hint)
     repaint();
 }
 
+void SessionListView::setBackCaption(std::string caption)
+{
+    backCaption = std::move(caption);
+    resized();
+    repaint();
+}
+
+void SessionListView::mouseUp(const UI::MouseEvent& event)
+{
+    if (!backCaption.empty() && isTap(event) && backButton.contains(event.position))
+        onDismissed();
+}
+
 int SessionListView::getSelectedRow() const
 {
     return selectedRow;
@@ -135,6 +150,14 @@ void SessionListView::resized()
     const auto header = calculateHeaderHeight();
     viewport.setBounds({0.0f, header, getWidth(), std::max(0.0f, getHeight() - header)});
     layOutRows();
+
+    backButton = {};
+
+    if (!backCaption.empty())
+    {
+        const auto width = measureText(backCaption, style.bodyFont) + 2.0f * buttonPadding;
+        backButton = {getWidth() - outerPadding - width, outerPadding, width, findLineHeight(*this, style.titleFont)};
+    }
 }
 
 void SessionListView::layOutRows()
@@ -183,6 +206,17 @@ void SessionListView::paint(UI::Graphics& g)
 
     g.setColour(style.getDivider());
     g.drawLine({0.0f, viewport.getBounds().y}, {getWidth(), viewport.getBounds().y});
+
+    if (!backCaption.empty())
+    {
+        g.setColour(style.getRaisedBackground());
+        g.fillRoundedRect(backButton, cornerRadius);
+        g.setColour(style.getDivider());
+        g.drawRoundedRect(backButton, cornerRadius, buttonOutlineThickness);
+        g.setFont(style.bodyFont);
+        g.setColour(style.getText());
+        g.drawText(backCaption, backButton, UI::Justification::Centred);
+    }
 }
 
 bool SessionListView::keyDown(const UI::KeyEvent& event)

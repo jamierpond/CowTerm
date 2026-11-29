@@ -30,12 +30,17 @@ public:
     // The keys the Mac takes, under the title; empty on the phone.
     void setKeyHint(std::string hint);
 
+    // A button at the top right that dismisses the list, where there is no
+    // Escape key (the phone); empty for none.
+    void setBackCaption(std::string caption);
+
     // Index of the row the keyboard is on; -1 for none.
     int getSelectedRow() const;
 
     void paint(eacp::UI::Graphics& g) override;
     void resized() override;
     bool keyDown(const eacp::UI::KeyEvent& event) override;
+    void mouseUp(const eacp::UI::MouseEvent& event) override;
 
     // A tap, or Enter: open the session (its pane when it has one).
     std::function<void(const ListedSession&)> onSessionChosen = [](const ListedSession&) {};
@@ -73,6 +78,8 @@ private:
     SessionList list;
     std::vector<SessionRowText> rowTexts;
     std::string keyHint;
+    std::string backCaption;
+    eacp::UI::Rect backButton;
     int selectedRow = -1;
     mutable CodepointWidthCache bodyWidths {*this, style.bodyFont};
     mutable CodepointWidthCache detailWidths {*this, style.detailFont};

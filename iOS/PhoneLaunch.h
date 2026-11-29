@@ -65,6 +65,9 @@ public:
     // From Apps::setSuspendHandler.
     void handleSuspended(bool isSuspended);
 
+    // The connection's daemons, for the Claude screen's pane-processes asks.
+    term::phone::PhoneConnection& getConnection() { return connection; }
+
     // The pane screen came up or went away (PhoneConnection::setPaneScreenShown).
     void setPaneScreenShown(bool isShown) { connection.setPaneScreenShown(isShown); }
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ClaudeScreen.h"
 #include "DiffViewScreen.h"
 #include "OverviewScreen.h"
 
@@ -24,12 +25,14 @@ public:
     // Each makes its screen if it is not up already, and destroys the other.
     OverviewScreen& showOverview();
     DiffViewScreen& showDiffView();
+    ClaudeScreen& showClaude(term::claude::SessionDirectory& directory, const term::AppConfig& config);
 
     // Destroys whichever screen covers the pane screen.
     void showPaneScreen();
 
     std::optional<std::reference_wrapper<OverviewScreen>> findOverview();
     std::optional<std::reference_wrapper<DiffViewScreen>> findDiffView();
+    std::optional<std::reference_wrapper<ClaudeScreen>> findClaude();
 
     void resized() override;
 
@@ -43,5 +46,6 @@ private:
     eacp::Graphics::View& paneScreen;
     std::unique_ptr<OverviewScreen> overview;
     std::unique_ptr<DiffViewScreen> diffView;
+    std::unique_ptr<ClaudeScreen> claude;
 };
 } // namespace cowterm::mobile

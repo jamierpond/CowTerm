@@ -55,6 +55,9 @@ struct PaneScreenActions
 
     // diff: dv for this pane's folder.
     std::function<void()> onDiffView = [] {};
+
+    // Every machine's Claude sessions, from the menu.
+    std::function<void()> onClaude = [] {};
 };
 
 class PaneScreen final : public eacp::Graphics::View

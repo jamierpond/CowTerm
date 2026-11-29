@@ -812,4 +812,58 @@ void EmbeddedSshLink::handleEnd(int exitCode, const std::string& errorOutput, Br
 
     fail(BridgeFailure {kind, describeBridgeFailure(getHost(), exitCode, errorOutput)});
 }
+EmbeddedSshCommand::EmbeddedSshCommand(const SshDestination& destinationToUse,
+                                       const SshCredentials& credentialsToUse,
+                                       const std::string& remoteCommandToUse)
+    : destination(destinationToUse)
+    , credentials(credentialsToUse)
+    , remoteCommand(remoteCommandToUse)
+    , connection(std::make_shared<EmbeddedSshConnection>())
+{
+}
+
+EmbeddedSshCommand::~EmbeddedSshCommand()
+{
+    *alive = false;
+    connection->stop();
+}
+
+void EmbeddedSshCommand::start()
+{
+    auto guard = std::weak_ptr<bool> {alive};
+    auto deliverOutput = [guard, output = onOutput](std::string bytes)
+    {
+        Threads::callAsync([guard, output, bytes = std::move(bytes)]
+                           {
+                               if (!guard.expired())
+                                   output(bytes);
+                           });
+    };
+
+    auto worker = std::thread(
+        [shared = connection,
+         request = SshSessionRequest {destination, credentials, remoteCommand},
+         deliverOutput,
+         guard,
+         ended = onEnded]
+        {
+            auto ending = SshSessionRunner {*shared, request, deliverOutput, [] {}}.run();
+
+            if (shared->isStopping())
+                return;
+
+            Threads::callAsync([guard, ended, ending = std::move(ending)]
+                               {
+                                   if (!guard.expired())
+                                       ended(ending.exitCode, ending.errorOutput);
+                               });
+        });
+
+    worker.detach();
+}
+
+void EmbeddedSshCommand::write(const std::string& bytes)
+{
+    connection->queueBytes(bytes);
+}
 } // namespace term

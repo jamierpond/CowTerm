@@ -5,6 +5,7 @@
 #include "OverviewSamples.h"
 #include "OverviewScreen.h"
 #include "PaneScreen.h"
+#include "PhoneClaudeBinding.h"
 #include "PhoneDiffViewBinding.h"
 #include "PhoneLaunch.h"
 #include "PhoneOverviewBinding.h"
@@ -88,6 +89,7 @@ struct LaunchOptions
     bool dragsPaneAfterMenu = false;
     std::vector<cowterm::mobile::DiffViewLaunchStep> diffViewSteps;
     bool showsOverview = false;
+    bool showsClaude = false;
     std::string sessionToOpen;
     std::string projectToOpen;
     std::string searchQuery;
@@ -136,6 +138,7 @@ constexpr LaunchSwitch launchSwitches[] = {
     {"--close-diff-view", &LaunchOptions::closesDiffView},
     {"--claude-prompt", &LaunchOptions::showsClaudePrompt},
     {"--overview", &LaunchOptions::showsOverview},
+    {"--claude", &LaunchOptions::showsClaude},
     {"--tap-after-overview", &LaunchOptions::tapsPaneAfterOverview},
     {"--drag-after-menu", &LaunchOptions::dragsPaneAfterMenu},
 };
@@ -350,6 +353,7 @@ struct CowTermMobileApp
             showSamplePane();
 
         connectOverview();
+        connectClaude();
         applyLaunchOptions();
         startPushNotifications();
     }
@@ -536,6 +540,37 @@ struct CowTermMobileApp
             tellPhoneWhetherThePaneScreenIsUp(true);
     }
 
+    // Every host's Claude sessions, from the pane screen's menu (or --claude).
+    void connectClaude()
+    {
+        screen.actions.onClaude = [this] { showClaude(); };
+
+        if (phone == nullptr)
+            return;
+
+        claudeBinding.emplace(*phone);
+        claudeBinding->onClosed = [this] { showOverview(); };
+        claudeBinding->onOpenPane = [this](const std::string& host, const std::string& paneId)
+        {
+            showOverview();
+            phoneOverview->openNotificationTargetOnceListed({host, {}, paneId});
+        };
+
+        if (launchOptions.showsClaude)
+            showClaude();
+    }
+
+    void showClaude()
+    {
+        if (!claudeBinding)
+            return;
+
+        LOG("claude: shown");
+        leaveOverview();
+        tellPhoneWhetherThePaneScreenIsUp(false);
+        claudeBinding->showOn(screens);
+    }
+
     // While the pane screen is up the phone tells the pane's daemon Jamie is
     // viewing it, which reads it (PhoneConnection::setPaneScreenShown).
     void tellPhoneWhetherThePaneScreenIsUp(bool isPaneScreenUp)
@@ -624,6 +659,7 @@ struct CowTermMobileApp
     std::optional<cowterm::mobile::PhonePaneBinding> phoneBinding;
     std::optional<cowterm::mobile::PhoneOverviewBinding> phoneOverview;
     std::optional<cowterm::mobile::PhoneDiffViewBinding> diffViewBinding;
+    std::optional<cowterm::mobile::PhoneClaudeBinding> claudeBinding;
     std::optional<cowterm::mobile::PhonePushNotifications> pushNotifications;
     cowterm::mobile::ScreenStack screens {screen};
     Graphics::Window window {screens, makeWindowOptions()};

@@ -288,7 +288,7 @@ check-claude-chat: build
 
 [doc("Build and run the tests of the Claude session list, chat and pane matching")]
 test-claude-chat: configure
-    {{deps}} cmake --build {{build_dir}} --target CowTermClaudeSessionsTests
+    {{deps}} cmake --build {{build_dir}} --target CowTermClaudeSessionsTests CowTermDaemonPaneProcessesTests
     {{deps}} ctest --test-dir {{build_dir}} --output-on-failure -R "ClaudeSession|ClaudeChat|ChatLayout|SessionList|PaneMatching|PaneProcesses|ProcessTree|AgentHost"
 
 # Write protanopia, deuteranopia and greyscale versions of a screenshot beside it

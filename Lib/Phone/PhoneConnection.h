@@ -124,10 +124,17 @@ public:
     // tells the chosen pane's daemon that Jamie is viewing that pane.
     void setPaneScreenShown(bool isShown);
 
+    // Sends a message to one overview host's daemon.
+    void sendToDaemonOf(const std::string& host, const std::string& message);
+
     // What the phone told the daemons it is viewing now.
     const std::optional<ViewedPane>& getViewedPane() const { return viewing.getViewedPane(); }
 
     std::function<void(PhoneLinkState)> onLinkStateChanged = [](PhoneLinkState) {};
+
+    // A daemon message the connection does not use itself ("pane-processes").
+    std::function<void(const std::string& host, const std::string& verb, const std::string& body)>
+        onOtherDaemonMessage = [](const std::string&, const std::string&, const std::string&) {};
     std::function<void(const ChosenPane&)> onPaneChosen = [](const ChosenPane&) {};
 
     // A note the pane shows over its text: the link was lost, or another
