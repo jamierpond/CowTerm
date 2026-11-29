@@ -118,9 +118,14 @@ void SessionListView::setBackCaption(std::string caption)
     repaint();
 }
 
+bool SessionListView::isBackButtonTap(const UI::MouseEvent& event) const
+{
+    return !backCaption.empty() && isTap(event) && backButton.contains(event.position);
+}
+
 void SessionListView::mouseUp(const UI::MouseEvent& event)
 {
-    if (!backCaption.empty() && isTap(event) && backButton.contains(event.position))
+    if (isBackButtonTap(event))
         onDismissed();
 }
 

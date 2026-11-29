@@ -73,6 +73,7 @@ private:
     bool chooseSelectedRowForKey(const eacp::UI::KeyEvent& event);
     std::string describeHeading() const;
     std::vector<std::string> wrapNotices() const;
+    bool isBackButtonTap(const eacp::UI::MouseEvent& event) const;
 
     const AppConfig& config;
     ClaudeViewStyle style;
