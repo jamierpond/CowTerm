@@ -27,6 +27,7 @@ add_library(CowTermMultiplexer STATIC
         NotifyUserProtocol.cpp
         PaletteItem.cpp
         PaneReadState.cpp
+        PaneProcesses.cpp
         PaneViewing.cpp
         PaneSizeOwner.cpp
         PhoneBuildStamp.cpp

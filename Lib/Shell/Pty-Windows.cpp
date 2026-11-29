@@ -775,6 +775,14 @@ std::string Pty::currentWorkingDirectory() const
     return processWorkingDirectory(rootPid);
 }
 
+long Pty::getShellProcessId() const
+{
+    if (native->process == nullptr)
+        return 0;
+
+    return static_cast<long>(GetProcessId(native->process));
+}
+
 bool Pty::isRunning() const
 {
     return native->process != nullptr

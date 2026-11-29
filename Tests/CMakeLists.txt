@@ -417,3 +417,16 @@ nano_add_executable(CowTermDaemonUnreadTests
 target_compile_definitions(CowTermDaemonUnreadTests
         PRIVATE COWTERM_DAEMON_PATH="$<TARGET_FILE:CowTermDaemon>")
 add_dependencies(CowTermDaemonUnreadTests CowTermDaemon)
+
+# The Claude session list and chat models: claude-agent-host's rows and chat
+# state read into what the views show, which pane a session runs in, and a
+# machine whose host is missing or silent. Only where the feature is built.
+if (TARGET CowTerm::ClaudeSessions)
+    nano_add_executable(CowTermClaudeSessionsTests
+            SOURCES
+                ClaudeSessionRowTests.cpp
+                ClaudeChatTests.cpp
+                PaneMatchingTests.cpp
+                AgentHostMachineTests.cpp
+            TARGETS CowTerm::ClaudeSessions)
+endif ()

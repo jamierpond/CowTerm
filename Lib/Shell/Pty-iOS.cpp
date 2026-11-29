@@ -53,4 +53,9 @@ std::string Pty::currentWorkingDirectory() const
 {
     return {};
 }
+
+long Pty::getShellProcessId() const
+{
+    return 0;
+}
 } // namespace term

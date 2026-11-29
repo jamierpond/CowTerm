@@ -2,6 +2,22 @@
   "bootstrap": "cmake/lockstep.cmake",
   "packages": [
     {
+      "commit": "3029570e05a1027e3355cf495c909bd261117b20",
+      "hash": "1c31e9ec01e88307c21a16010c35499b4a785a9498a4bfb0c64993091a4c44ab",
+      "kind": "git",
+      "name": "ClaudeCodeCpp",
+      "patches": [],
+      "requestedRef": "main",
+      "submoduleSelection": {
+        "isRecursive": true,
+        "isRestricted": false,
+        "paths": []
+      },
+      "submodules": [],
+      "url": "https://github.com/jamierpond/ClaudeCodeCpp.git",
+      "usesGitLfs": false
+    },
+    {
       "commit": "4550c761838ee0d5e494bc2d068b693cb20aae71",
       "hash": "43e1bdf4dba656116555aef122b3a475535029c03a2ea04749040b7c4af6911a",
       "kind": "git",
@@ -296,6 +312,6 @@
       "usesGitLfs": false
     }
   ],
-  "root": "6749b679c13e2ab95b2e16d974edeb37daa0043ee4aba8964d4121862e52b3e3",
+  "root": "ea858fe7387bfb2260971304ee2a3765286063871434c0bea7171665a940251e",
   "version": 1
 }

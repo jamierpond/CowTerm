@@ -66,6 +66,9 @@ public:
     // integration needed. Empty when unknown.
     std::string currentWorkingDirectory() const;
 
+    // The shell's process id; 0 when no shell runs.
+    long getShellProcessId() const;
+
 private:
     // What the platform holds: the master fd, the shell's pid and the reader
     // thread on POSIX (Pty-Posix.cpp); the pseudoconsole, its pipes, the

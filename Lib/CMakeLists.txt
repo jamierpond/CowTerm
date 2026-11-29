@@ -19,6 +19,9 @@
 #                        only, written to move into eacp one day.
 #   CowTermAgentDocs     `ct docs`: docs/AgentDocs.md embedded in the binary.
 #                        ResEmbed only.
+#   CowTermClaudeSessions every machine's Claude sessions through
+#                        claude-agent-host: the list, one chat, pane matching.
+#                        Multiplexer + ClaudeCodeCpp's AgentHostProtocol.
 #   CowTermTerminalView  the embeddable GPU terminal widget — what another
 #                        project links to put a terminal pane in its window.
 #                        Emulator + Shell; never Multiplexer.
@@ -39,4 +42,7 @@ if (TARGET CowTerm::EmbeddedSsh)
 endif ()
 if (NOT COWTERM_HEADLESS)
     add_subdirectory(TerminalView)
+endif ()
+if (COWTERM_CLAUDE_CHAT)
+    add_subdirectory(ClaudeSessions)
 endif ()

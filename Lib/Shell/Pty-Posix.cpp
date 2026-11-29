@@ -1,6 +1,7 @@
 #include "Pty.h"
 #include "InheritedEnvironment.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <csignal>
 #include <cstdlib>
@@ -332,6 +333,11 @@ std::string Pty::currentWorkingDirectory() const
     const auto count = readlink(link.c_str(), path, sizeof(path) - 1);
     return count > 0 ? std::string {path, (std::size_t) count} : std::string {};
 #endif
+}
+
+long Pty::getShellProcessId() const
+{
+    return std::max(native->pid, 0L);
 }
 
 bool Pty::isRunning() const

@@ -164,6 +164,27 @@ lockstep_add_package(
         GITHUB_REPOSITORY tamber-inc/emberstore
         GIT_TAG main)
 
+# The Claude session list and chat view (Lib/ClaudeSessions, Lib/ClaudeChatViews)
+# talk to claude-agent-host through the Agent Host Protocol client in
+# ClaudeCodeCpp's Lib/AgentHostProtocol. Only the Mac and iPhone apps have
+# them; ct, the daemon and the Linux and Windows builds never fetch ClaudeCodeCpp,
+# which is a private repository. Work against a local checkout with:
+#   cmake -B build -DLOCKSTEP_ClaudeCodeCpp_SOURCE=$HOME/projects/ClaudeCodeCpp
+set(COWTERM_CLAUDE_CHAT_DEFAULT OFF)
+if (APPLE AND NOT COWTERM_HEADLESS)
+    set(COWTERM_CLAUDE_CHAT_DEFAULT ON)
+endif ()
+option(COWTERM_CLAUDE_CHAT "Build the Claude session list and chat view" ${COWTERM_CLAUDE_CHAT_DEFAULT})
+
+if (COWTERM_CLAUDE_CHAT)
+    lockstep_add_package(
+            NAME ClaudeCodeCpp
+            GITHUB_REPOSITORY jamierpond/ClaudeCodeCpp
+            GIT_TAG main
+            DOWNLOAD_ONLY YES)
+    include(ClaudeCodeCppLibraries)
+endif ()
+
 # Counts which lines of CowTerm's own code run, so code nobody uses can be found
 # (just coverage-report), with -DPOND_LINE_COVERAGE=ON. Set after the packages,
 # so only CowTerm is counted.

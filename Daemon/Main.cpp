@@ -12,6 +12,7 @@
 #include "Multiplexer/PaneSizeOwner.h"
 #include "Multiplexer/PhoneBuildStamp.h"
 #include "Multiplexer/Protocol.h"
+#include "PaneProcessCollection.h"
 #include "Signals.h"
 #include "CommandLookup.h"
 #include "ProjectFileChanges.h"
@@ -238,6 +239,7 @@ struct Daemon
             MessageHandler {"clients", 0, &Daemon::handleClients},
             MessageHandler {"kill", 1, &Daemon::handleKill},
             MessageHandler {"info", 0, &Daemon::handleInfo},
+            MessageHandler {term::paneProcessesVerb, 0, &Daemon::handlePaneProcesses},
             MessageHandler {"layout", 1, &Daemon::handleLayout},
             MessageHandler {"layouts", 0, &Daemon::handleLayouts},
             MessageHandler {"quit-server", 0, &Daemon::handleQuitServer},
@@ -527,6 +529,17 @@ struct Daemon
     void handleInfo(IPC::Messenger& sender, const term::proto::Message&)
     {
         sendInfo(sender);
+    }
+
+    void handlePaneProcesses(IPC::Messenger& sender, const term::proto::Message&)
+    {
+        auto shells = std::vector<term::PaneShell> {};
+
+        for (const auto& [id, pane]: panes)
+            shells.push_back({id, pane->pty.getShellProcessId()});
+
+        const auto reports = term::collectPaneProcessReports(shells);
+        sender.send(term::proto::make(term::paneProcessesVerb, {}, term::formatPaneProcessReports(reports)));
     }
 
     // layout <session>, payload the session's saved layout (opaque here):
