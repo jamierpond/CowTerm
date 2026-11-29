@@ -1,10 +1,10 @@
 #include "ProcessTree.h"
 
-#include <eacp/Core/Utils/Files.h>
 #include <eacp/Core/Utils/Strings.h>
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <optional>
 
 namespace term
@@ -14,6 +14,15 @@ namespace
 bool isProcessDirectoryName(const std::string& name)
 {
     return !name.empty() && std::ranges::all_of(name, [](char c) { return c >= '0' && c <= '9'; });
+}
+
+// procfs files report a size of zero, so they are read as a stream, not by size.
+std::string readStatLine(const std::string& path)
+{
+    auto file = std::ifstream {path};
+    auto line = std::string {};
+    std::getline(file, line);
+    return line;
 }
 
 bool isNameBetween(std::size_t nameStart, std::size_t nameEnd)
@@ -38,7 +47,7 @@ std::optional<ProcessTableEntry> parseProcessStatLine(const std::string& line)
         return std::nullopt;
 
     auto entry = ProcessTableEntry {};
-    entry.processId = eacp::Strings::parseIntOr(line.substr(0, nameStart));
+    entry.processId = eacp::Strings::parseIntOr(eacp::Strings::trim(line.substr(0, nameStart)));
     entry.name = line.substr(nameStart + 1, nameEnd - nameStart - 1);
     entry.parentProcessId = eacp::Strings::parseIntOr(fields[parentFieldIndex]);
     return entry;
@@ -57,7 +66,7 @@ std::vector<ProcessTableEntry> readProcessTable()
         if (!isProcessDirectoryName(name))
             continue;
 
-        const auto stat = eacp::Files::readFile(eacp::FilePath {directory.path().string() + "/stat"});
+        const auto stat = readStatLine(directory.path().string() + "/stat");
 
         if (auto entry = parseProcessStatLine(stat))
             table.push_back(std::move(*entry));

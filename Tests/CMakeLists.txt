@@ -420,15 +420,17 @@ target_compile_definitions(CowTermDaemonUnreadTests
 add_dependencies(CowTermDaemonUnreadTests CowTermDaemon)
 
 # The daemon's pane-processes answer over IPC, for matching a Claude session
-# to its pane.
-nano_add_executable(CowTermDaemonPaneProcessesTests
-        SOURCES
-            DaemonPaneProcessesTests.cpp
-        TARGETS CowTerm::Multiplexer CowTerm::Shell eacp-network)
+# to its pane. The pane runs a POSIX shell command, so not on Windows.
+if (NOT WIN32)
+    nano_add_executable(CowTermDaemonPaneProcessesTests
+            SOURCES
+                DaemonPaneProcessesTests.cpp
+            TARGETS CowTerm::Multiplexer CowTerm::Shell eacp-network)
 
-target_compile_definitions(CowTermDaemonPaneProcessesTests
-        PRIVATE COWTERM_DAEMON_PATH="$<TARGET_FILE:CowTermDaemon>")
-add_dependencies(CowTermDaemonPaneProcessesTests CowTermDaemon)
+    target_compile_definitions(CowTermDaemonPaneProcessesTests
+            PRIVATE COWTERM_DAEMON_PATH="$<TARGET_FILE:CowTermDaemon>")
+    add_dependencies(CowTermDaemonPaneProcessesTests CowTermDaemon)
+endif ()
 
 # The Claude session list and chat models: claude-agent-host's rows and chat
 # state read into what the views show, which pane a session runs in, and a
