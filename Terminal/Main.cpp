@@ -7,6 +7,7 @@
 
 #include <eacp/Core/App/App.h>
 #include <eacp/Core/Platform/Platform.h>
+#include <eacp/Core/Utils/Environment.h>
 #include <eacp/Graphics/Menu/Menu.h>
 #include <PondApp/SingleInstance.h>
 #include <PondCrashReports/CrashReports.h>
@@ -122,7 +123,8 @@ struct TerminalApp
         // Sessions restore once the daemon dial resolves, so panes with
         // still-running shells re-adopt them instead of spawning fresh.
         term::DaemonClient::setClientName(getClientNameForThisPlatform());
-        term::DaemonClient::initialize([this] { shell.start(); });
+        const auto overlayToOpen = term::parseLaunchOverlay(getEnvValue("COWTERM_OPEN_ON_LAUNCH"));
+        term::DaemonClient::initialize([this, overlayToOpen] { shell.start(overlayToOpen); });
     }
 
     // The standard application menu with the permissions items after About.

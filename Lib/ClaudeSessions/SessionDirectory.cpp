@@ -177,8 +177,9 @@ std::optional<WatchedChat> SessionDirectory::getWatchedChat() const
     if (!session)
         return std::nullopt;
 
-    auto watched = WatchedChat {*session, {}, false};
-    const auto state = findMachine(watchedHost)->get().findChatState(session->row.chatUri);
+    const auto& machine = findMachine(watchedHost)->get();
+    auto watched = WatchedChat {*session, {}, false, machine.getWatchedChatError()};
+    const auto state = machine.findChatState(session->row.chatUri);
 
     if (state)
     {

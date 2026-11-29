@@ -3,7 +3,9 @@
 // this machine and every searchDirs host, so the views can be looked at
 // without a window. Run it under an isolated instance (COWTERM_INSTANCE) by
 // scripts/render-claude-chat.sh.
-// usage: CowTermRenderClaudeChat <output folder> [session uri]
+// With --in-a-pane it also asks this instance's daemon what its panes run, so
+// a session in one of them is marked, and reads that session's chat.
+// usage: CowTermRenderClaudeChat <output folder> [session uri | --in-a-pane]
 
 #include <ClaudeChatViews/ChatView.h>
 #include <ClaudeChatViews/SessionListView.h>
@@ -11,6 +13,9 @@
 #include <ClaudeSessions/SessionDirectory.h>
 
 #include <Multiplexer/Config.h>
+#include <Multiplexer/DaemonClient.h>
+#include <Multiplexer/PaneProcesses.h>
+#include <Multiplexer/Protocol.h>
 #include <Timestamps.h>
 
 #include <eacp/Core/App/App.h>
@@ -31,6 +36,8 @@ namespace
 constexpr auto pictureScale = 2.0f;
 constexpr auto waitForMachines = Time::MS {30000};
 constexpr auto waitForChat = Time::MS {10000};
+constexpr auto waitForDaemon = Time::MS {10000};
+constexpr auto inAPaneOption = "--in-a-pane";
 
 struct PictureShape
 {
@@ -57,9 +64,13 @@ bool haveAllMachinesSettled(const SessionDirectory& directory)
     return !directory.getSessionList().sessions.empty();
 }
 
-// Without a uri, the newest session whose claude is running.
+// Without a uri, the newest session whose claude is running; with
+// --in-a-pane, the newest one in a pane.
 bool isSessionToRead(const ListedSession& session, const std::string& wantedUri)
 {
+    if (wantedUri == inAPaneOption)
+        return session.paneId.has_value();
+
     if (wantedUri.empty())
         return session.row.activity != SessionActivity::NotRunning;
 
@@ -99,6 +110,29 @@ bool saveRender(UI::Component& component,
     return true;
 }
 
+void readThisInstancesPanes(SessionDirectory& directory)
+{
+    auto hasAnswered = false;
+    auto isReady = false;
+    term::DaemonClient::initialize([&isReady] { isReady = true; });
+    Threads::runEventLoopUntil([&isReady] { return isReady; }, waitForDaemon);
+    auto* daemon = term::DaemonClient::get();
+
+    if (daemon == nullptr)
+        return;
+
+    daemon->onOtherMessage = [&](const std::string& verb, const std::string& body)
+    {
+        if (verb != term::paneProcessesVerb)
+            return;
+
+        directory.takePaneProcessReports({}, term::proto::parse(body).payload);
+        hasAnswered = true;
+    };
+    daemon->send(term::proto::make(term::paneProcessesVerb));
+    Threads::runEventLoopUntil([&hasAnswered] { return hasAnswered; }, waitForDaemon);
+}
+
 int renderClaudeChat(const std::string& outputFolder, const std::string& wantedUri)
 {
     const auto config = term::loadConfig();
@@ -107,6 +141,9 @@ int renderClaudeChat(const std::string& outputFolder, const std::string& wantedU
                                        makeChildProcessAgentHostLinkFactory(agentHost)};
     directory.start();
     Threads::runEventLoopUntil([&] { return haveAllMachinesSettled(directory); }, waitForMachines);
+
+    if (wantedUri == inAPaneOption)
+        readThisInstancesPanes(directory);
 
     const auto list = directory.getSessionList();
     const auto now = ahp::getCurrentTimeInMilliseconds();

@@ -1,4 +1,5 @@
 #include "AppShell.h"
+#include "Command.h"
 
 #include "Emulator/Debug.h"
 #include <PondVersion.h>
@@ -42,6 +43,7 @@ AppShell::AppShell()
     wireSessionManager();
     wireTray();
     wireOverlays();
+    wireClaudePanel();
     wireNotifications();
 }
 
@@ -129,6 +131,20 @@ void AppShell::wireOverlays()
 
 }
 
+void AppShell::wireClaudePanel()
+{
+    claudePanel.sendToDaemon = &AppShell::sendToDaemonOf;
+    claudePanel.onClosed = [this] { hideOverlayAndRefocus(); };
+    claudePanel.onShown = [this] { showOverlay(claudePanel.getComponent()); };
+    claudePanel.onOpenLink = [](const std::string& url) { openInBrowser(url); };
+    claudePanel.onShowPane = [this](const std::string& paneId)
+    {
+        hideOverlay();
+        showPaneAndBringToFront(paneId);
+        focusAttachedPane();
+    };
+}
+
 void AppShell::wireNotifications()
 {
     // Ring-backs name a session by its key; `ct notify-user` names a pane by
@@ -212,7 +228,18 @@ void AppShell::ringBackForNotifyUser(const NotifyUserRequest& request,
     Notifier::notify(paneContextId(request.paneId), title, request.content);
 }
 
-void AppShell::start()
+LaunchOverlay parseLaunchOverlay(const std::string& name)
+{
+    if (name == "claude-sessions")
+        return LaunchOverlay::ClaudeSessions;
+
+    if (name == "claude-chat-of-active-pane")
+        return LaunchOverlay::ClaudeChatOfActivePane;
+
+    return LaunchOverlay::None;
+}
+
+void AppShell::start(LaunchOverlay overlayToOpen)
 {
     rudder.onBringToFront = [this] { onBringToFront(); };
     rudder.collectRankingMaterials = [this]
@@ -231,6 +258,11 @@ void AppShell::start()
     wireRemoteHosts();
     manager.restoreOrCreateInitial();
     startWatchingWhatIsViewed();
+
+    if (overlayToOpen == LaunchOverlay::ClaudeSessions)
+        showClaudeSessions();
+    else if (overlayToOpen == LaunchOverlay::ClaudeChatOfActivePane)
+        showClaudeChatOfActivePane();
 }
 
 AppShell::~AppShell()
@@ -259,6 +291,8 @@ void AppShell::takeDaemonMessage(const std::string& host, const std::string& ver
         takeUnreadReport(host, body);
     else if (verb == OutdatedPhoneNag::clientsVerb)
         outdatedPhoneNag.takeConnectedClients(host, body);
+    else
+        claudePanel.takeDaemonMessage(host, verb, body);
 }
 
 void AppShell::takeUnreadReport(const std::string& host, const std::string& body)
@@ -407,7 +441,7 @@ void AppShell::attachActive(TermSession& session)
 
 bool AppShell::anyOverlayShown() const
 {
-    return palette.isShown() || isAttachedPopupShown() || permissions.isShown();
+    return palette.isShown() || isAttachedPopupShown() || permissions.isShown() || claudePanel.isShown();
 }
 
 void AppShell::setWindowFocused(bool focused)
@@ -540,6 +574,8 @@ void AppShell::raiseOverlay()
         showOverlay(palette);
     else if (permissions.isShown())
         showOverlay(permissions);
+    else if (claudePanel.isShown())
+        showOverlay(claudePanel.getComponent());
 
     if (isAttachedPopupShown())
         raisePopup();
@@ -624,6 +660,26 @@ void AppShell::showPalette()
     showOverlay(palette);
     palette.show();
     askDaemonsForUnread();
+}
+
+void AppShell::showClaudeSessions()
+{
+    if (anyOverlayShown())
+        return;
+
+    claudePanel.showSessionList();
+    showOverlay(claudePanel.getComponent());
+}
+
+// The chat comes up once the pane is matched to its session, through onShown.
+void AppShell::showClaudeChatOfActivePane()
+{
+    const auto pane = findFocusedPane();
+
+    if (!pane || anyOverlayShown())
+        return;
+
+    claudePanel.showChatOfPane(pane->host, pane->paneId);
 }
 
 // Like the other overlays, it waits for whichever one is open to close.
@@ -812,7 +868,8 @@ bool AppShell::runPrefixedKey(const KeyEvent& event)
 {
     // f palette, i lazygit popup, " and %
     // split below and beside, [ ] copy mode and paste, x kills the pane,
-    // g and r open the pane's repository and its branch's pull request on GitHub.
+    // g and r open the pane's repository and its branch's pull request on GitHub,
+    // c lists every Claude session, v reads the chat of the Claude in the pane.
     static constexpr auto leaderActions = std::array {
         KeyAction {"f", &AppShell::showPalette},
         KeyAction {"i", &AppShell::showLazygitPopup},
@@ -825,6 +882,8 @@ bool AppShell::runPrefixedKey(const KeyEvent& event)
         KeyAction {"x", &AppShell::closeActivePane},
         KeyAction {"g", &AppShell::openGitHubRepositoryOfActivePane},
         KeyAction {"r", &AppShell::openGitHubPullRequestOfActivePane},
+        KeyAction {"c", &AppShell::showClaudeSessions},
+        KeyAction {"v", &AppShell::showClaudeChatOfActivePane},
     };
 
     const auto& characters = event.charactersIgnoringModifiers;

@@ -280,6 +280,12 @@ render-claude-chat output="build/renders/claude-chat" session="": configure
     {{deps}} cmake --build {{build_dir}} --target CowTermRenderClaudeChat
     scripts/render-claude-chat.sh "{{output}}" {{session}}
 
+# Open the development app as its own instance with the Claude list and then a live chat of a haiku claude in its pane, and screenshot both (no keys pressed)
+[macos]
+check-claude-chat: build
+    {{deps}} cmake --build {{build_dir}} --target CowTermRenderClaudeChat
+    scripts/check-claude-chat.sh {{build_dir}}
+
 [doc("Build and run the tests of the Claude session list, chat and pane matching")]
 test-claude-chat: configure
     {{deps}} cmake --build {{build_dir}} --target CowTermClaudeSessionsTests

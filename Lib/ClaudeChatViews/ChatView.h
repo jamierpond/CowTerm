@@ -96,6 +96,7 @@ private:
     void copySelection() const;
     bool hasTerminal() const;
     std::string describeWaitingBanner() const;
+    std::vector<std::string> wrapWaitingBanner() const;
     void paintHeader(eacp::UI::Graphics& g) const;
     void paintFooter(eacp::UI::Graphics& g) const;
     void paintButton(eacp::UI::Graphics& g, eacp::UI::Rect bounds, const std::string& caption) const;

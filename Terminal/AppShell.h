@@ -9,6 +9,7 @@
 #include "UserRequestServer.h"
 #include "OutdatedPhoneNag.h"
 #include "PasteConfirmation.h"
+#include "ClaudePanel.h"
 #include "Palette.h"
 #include "CowTermPermissions.h"
 #include "GitHubPages.h"
@@ -34,6 +35,18 @@ namespace term
 {
 class RemoteHost;
 
+// An overlay a development run opens once the workspace is up, so a check
+// can show it without anyone pressing keys ($COWTERM_OPEN_ON_LAUNCH).
+enum class LaunchOverlay
+{
+    None,
+    ClaudeSessions,
+    ClaudeChatOfActivePane
+};
+
+// "claude-sessions" or "claude-chat-of-active-pane"; None for anything else.
+LaunchOverlay parseLaunchOverlay(const std::string& name);
+
 // Root content view: hosts the active session's terminal, the palette
 // overlay, the Ctrl+A leader-key table and notification routing.
 class AppShell final : public eacp::Graphics::View
@@ -43,8 +56,8 @@ public:
     ~AppShell() override;
 
     // Call once the window is up: restores the saved workspace (or creates
-    // the first session) and focuses it.
-    void start();
+    // the first session) and focuses it, then opens overlayToOpen.
+    void start(LaunchOverlay overlayToOpen = LaunchOverlay::None);
 
     // Wire to WindowEvents::onActivationChanged: notifications for the
     // active session are suppressed only while the user is actually looking
@@ -118,6 +131,9 @@ private:
     void raiseOverlay();
     void raisePopup();
     void showPalette();
+    void showClaudeSessions();
+    void showClaudeChatOfActivePane();
+    void wireClaudePanel();
     void showPopup(const std::string& command);
     void hidePopup(const TermSession& session);
     Popup* findAttachedPopup() const;
@@ -156,6 +172,9 @@ private:
     // What each daemon last said is unread, drawn by the palette.
     ActivityReports activityReports;
     Palette palette {config, thisMachineColours, manager, activityReports};
+
+    // Every machine's Claude sessions and one session's chat (Ctrl+A c, Ctrl+A v).
+    ClaudePanel claudePanel {config};
 
     // Tells the daemons which pane Jamie is looking at (PaneViewing.h).
     PaneViewingReporter paneViewing {&AppShell::sendToDaemonOf};

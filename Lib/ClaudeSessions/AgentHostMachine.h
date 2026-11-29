@@ -69,6 +69,10 @@ public:
     std::optional<SessionRow> findSessionRow(const std::string& sessionUri) const;
     std::optional<ahp::ChatState> findChatState(const std::string& chatUri) const;
 
+    // Why the watched chat could not be subscribed to, in the host's words;
+    // empty while it is fine or still on its way.
+    const std::string& getWatchedChatError() const;
+
     // Sessions, availability or the watched chat moved.
     eacp::Callback onChanged = [] {};
 
@@ -96,6 +100,7 @@ private:
     std::vector<ahp::SessionSummary> summaries;
     std::string watchedSessionUri;
     std::string watchedChatUri;
+    std::string watchedChatError;
     std::unique_ptr<eacp::Threads::Timer> answerTimer;
     std::unique_ptr<eacp::Threads::Timer> retryTimer;
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);

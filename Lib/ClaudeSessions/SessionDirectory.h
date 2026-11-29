@@ -33,6 +33,9 @@ struct WatchedChat
 
     // The host has sent the conversation: an empty chat is really empty.
     bool hasArrived = false;
+
+    // Why the host could not send it; empty while it is fine or on its way.
+    std::string unavailableReason;
 };
 
 // Every machine's claude-agent-host together: the one session list the Mac

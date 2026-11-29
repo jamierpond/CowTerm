@@ -29,6 +29,7 @@ constexpr auto dividerThickness = 1.0f;
 constexpr auto bannerOutline = 1.5f;
 constexpr auto linkUnderlineGap = 2.0f;
 constexpr auto followingTolerance = 24.0f;
+constexpr auto longestBannerLineCount = std::size_t {3};
 constexpr auto backCaption = "‹ Sessions";
 constexpr auto terminalCaption = "Terminal ⇄";
 constexpr auto loadingText = "Loading the conversation…";
@@ -138,12 +139,25 @@ float ChatView::calculateHeaderHeight() const
     return findLineHeight(*this, style.titleFont) + findLineHeight(*this, style.detailFont) + 2.0f * outerPadding;
 }
 
-float ChatView::calculateFooterHeight() const
+std::vector<std::string> ChatView::wrapWaitingBanner() const
 {
     if (!watched || !isWaitingOnUser(*watched))
+        return {};
+
+    const auto textWidth = getWidth() - 2.0f * (outerPadding + cardPadding);
+    auto lines = wrapTextToWidth(describeWaitingBanner(), textWidth, createMeasurer(style.bodyFont));
+    lines.resize(std::min(lines.size(), longestBannerLineCount));
+    return lines;
+}
+
+float ChatView::calculateFooterHeight() const
+{
+    const auto lineCount = static_cast<float>(wrapWaitingBanner().size());
+
+    if (lineCount == 0.0f)
         return 0.0f;
 
-    return findLineHeight(*this, style.bodyFont) + 2.0f * (cardPadding + outerPadding / 2.0f);
+    return lineCount * findLineHeight(*this, style.bodyFont) + 2.0f * cardPadding + outerPadding;
 }
 
 void ChatView::resized()
@@ -366,10 +380,16 @@ void ChatView::paintFooter(UI::Graphics& g) const
     g.setColour(waitingColour);
     g.drawRoundedRect(banner, cornerRadius, bannerOutline);
 
-    const auto textArea = banner.inset(cardPadding, 0.0f);
+    const auto lineHeight = findLineHeight(*this, style.bodyFont);
+    auto lineTop = banner.y + cardPadding;
     g.setFont(style.bodyFont);
     g.setColour(style.getText());
-    g.drawText(truncateTextToWidth(describeWaitingBanner(), textArea.w, createMeasurer(style.bodyFont)), textArea);
+
+    for (const auto& line: wrapWaitingBanner())
+    {
+        g.drawText(line, {banner.x + cardPadding, lineTop, banner.w - 2.0f * cardPadding, lineHeight});
+        lineTop += lineHeight;
+    }
 }
 
 void ChatView::paint(UI::Graphics& g)
@@ -397,6 +417,8 @@ void ChatView::Conversation::paint(UI::Graphics& g)
             message = goneText;
         else if (owner.watched->hasArrived)
             message = emptyChatText;
+        else if (!owner.watched->unavailableReason.empty())
+            message = "The host could not send this conversation: " + owner.watched->unavailableReason;
 
         g.setFont(style.bodyFont);
         g.setColour(style.getDimText());

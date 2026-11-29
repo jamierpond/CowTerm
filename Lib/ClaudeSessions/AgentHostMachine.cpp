@@ -232,8 +232,13 @@ void AgentHostMachine::subscribeToWatchedChat()
         return;
 
     auto changed = [this] { onChanged(); };
+    auto failed = [this](const ahp::RpcError& error)
+    {
+        watchedChatError = error.message;
+        onChanged();
+    };
     client->subscribe(watchedSessionUri, changed, [](const ahp::RpcError&) {});
-    client->subscribe(watchedChatUri, changed, [](const ahp::RpcError&) {});
+    client->subscribe(watchedChatUri, changed, failed);
 }
 
 void AgentHostMachine::stopWatchingChat()
@@ -246,6 +251,12 @@ void AgentHostMachine::stopWatchingChat()
 
     watchedSessionUri.clear();
     watchedChatUri.clear();
+    watchedChatError.clear();
+}
+
+const std::string& AgentHostMachine::getWatchedChatError() const
+{
+    return watchedChatError;
 }
 
 const std::string& AgentHostMachine::getHost() const

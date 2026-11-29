@@ -94,6 +94,14 @@ endif ()
 # draws the whole overlay tree through eacp-text's glyph batcher, with no
 # per-platform branches. The overlays use it rather than Graphics::Context,
 # which is the native 2D tier and exists only on macOS and Windows.
+# The Claude session list and chat (Ctrl+A c, Ctrl+A v), where it is built.
+if (COWTERM_CLAUDE_CHAT)
+    target_sources(${COWTERM_EXECUTABLE_TARGET} PRIVATE ClaudePanel.cpp)
+    target_link_libraries(${COWTERM_EXECUTABLE_TARGET} PRIVATE CowTerm::ClaudeChatViews)
+else ()
+    target_sources(${COWTERM_EXECUTABLE_TARGET} PRIVATE ClaudePanel-Unavailable.cpp)
+endif ()
+
 target_link_libraries(${COWTERM_EXECUTABLE_TARGET} PRIVATE
         CowTerm::TerminalView CowTerm::Multiplexer eacp-sprites eacp-text eacp-ui eacp-network emberstore PermissionsPanel
         PondApp RudderClient FrecencySearch SearchKeys SessionLog CowTermVersion CowTermPhoneBuildStamp CowTerm::AgentDocs)

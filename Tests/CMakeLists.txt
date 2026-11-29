@@ -436,5 +436,5 @@ endif ()
 # real claude-agent-host on each machine (scripts/render-claude-chat.sh).
 if (TARGET CowTerm::ClaudeChatViews)
     add_executable(CowTermRenderClaudeChat ../Bench/RenderClaudeChat.cpp)
-    target_link_libraries(CowTermRenderClaudeChat PRIVATE CowTerm::ClaudeChatViews eacp-ui eacp-text)
+    target_link_libraries(CowTermRenderClaudeChat PRIVATE CowTerm::ClaudeChatViews CowTerm::Multiplexer eacp-ui eacp-text)
 endif ()
