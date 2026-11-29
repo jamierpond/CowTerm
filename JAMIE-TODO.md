@@ -17,13 +17,37 @@ ready, so it is not installed yet.
 
 ## Phone: panes on tamby-windows stop vanishing
 
-The phone said "this pane no longer exists" because tamby-windows' daemon quit
-each time the `ct bridge` that started it exited: on Windows an unsigned eacp
-app quits when the process that launched it exits. The fix (eacp #306,
-"Windows: a child launched detached keeps running after its launcher exits")
-is a draft pull request, is in jp/develop, and is installed on tamby-windows.
+The phone said "this pane no longer exists" because tamby-windows' daemon died
+whenever the phone's ssh connection closed. Two causes, both fixed in eacp and
+both on jp/develop (tag `jp/develop/2026-11-29.1`), which CowTerm main now pins:
 
-- [ ] Review the eacp pull request and mark it ready for Eyal if you want it upstream.
+- eacp's Windows event loop quit when the process that started it exited, so
+  cowtermd went down with the `ct bridge` that launched it. Fixed by the
+  pull request that keeps a detached child running after its launcher exits
+  (eyalamirmusic/eacp #306).
+- Windows OpenSSH runs each ssh session's command in a job object that kills
+  every process in it when the session closes, and a detached launch stayed in
+  that job. Fixed by the pull request that makes a detached child break away
+  from the launcher's job (eyalamirmusic/eacp #309, stacked on #306 because
+  both change the same CreateProcessW call). Its test,
+  `Process/detached/survivesTheLaunchersKillOnCloseJob`, fails on every
+  Windows CI lane without the fix and passes with it.
+
+Neither has been run on tamby-windows itself: this Mac's key
+(`~/.ssh/id_ed25519.pub`) is refused there since 2026-11-18, when the phone
+pairing still got in.
+
+- [ ] Let this Mac back in: on tamby-windows, in an administrator PowerShell,
+      append this Mac's `~/.ssh/id_ed25519.pub` line to
+      `C:\ProgramData\ssh\administrators_authorized_keys`, then
+      `icacls` that file with `/inheritance:r /grant "Administrators:F" /grant "SYSTEM:F"`.
+      Then `ssh jamie@tamby-windows hostname` from here should answer.
+- [ ] Then, from `~/projects/CowTerm`:
+      `just install-headless-on-host jamie@tamby-windows`, and quit the running
+      cowtermd there once (that ends its shells); the next `ct bridge` starts
+      the new one.
+- [ ] On pond: open a tamby-windows pane, lock the phone for a minute, unlock.
+      The pane should still be there.
 
 ## Push notifications: your phone rings when a Claude finishes or asks
 
