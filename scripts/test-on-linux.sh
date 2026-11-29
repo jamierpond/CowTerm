@@ -12,4 +12,5 @@ remote_dir="projects/CowTerm-remote"
 ssh "$host" "mkdir -p $remote_dir"
 git ls-files --cached --others --exclude-standard -z \
     | rsync -rlpc --from0 --files-from=- --delete-missing-args ./ "$host:$remote_dir/"
-ssh "$host" "cd $remote_dir && just build_type=Debug test && just build_type=Debug build"
+# A login shell, so just and cmake from the nix profile are on PATH.
+ssh "$host" "bash -lc 'cd $remote_dir && just build_type=Debug test && just build_type=Debug build'"
