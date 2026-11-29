@@ -72,6 +72,7 @@ private:
     void chooseRow(std::size_t index);
     bool chooseSelectedRowForKey(const eacp::UI::KeyEvent& event);
     std::string describeHeading() const;
+    std::vector<std::string> wrapNotices() const;
 
     const AppConfig& config;
     ClaudeViewStyle style;

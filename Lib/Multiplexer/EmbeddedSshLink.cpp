@@ -13,6 +13,7 @@
 #include <atomic>
 #include <cerrno>
 #include <charconv>
+#include <chrono>
 #include <cstring>
 #include <fcntl.h>
 #include <mutex>
@@ -328,6 +329,30 @@ private:
         return std::nullopt;
     }
 
+    // A wake from bytes queued before the link is up (claude-agent-host's
+    // initialize, written at once) is not the socket connecting: it is drained
+    // and the wait goes on. Only a stop ends the wait early.
+    bool waitUntilConnectedOrStopped(int candidate) const
+    {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds {setupTimeoutMilliseconds};
+
+        while (!connection.isStopping())
+        {
+            const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+            auto watched = std::array {pollfd {candidate, POLLOUT, 0}, pollfd {connection.wakeReader, POLLIN, 0}};
+
+            if (left.count() <= 0 || ::poll(watched.data(), watched.size(), static_cast<int>(left.count())) <= 0)
+                return false;
+
+            if (watched[0].revents != 0)
+                return true;
+
+            connection.drainWakes();
+        }
+
+        return false;
+    }
+
     std::optional<std::string> connectWithTimeout(int candidate, const addrinfo& address) const
     {
         const auto noSignalOnBrokenPipe = 1;
@@ -339,9 +364,7 @@ private:
         if (::connect(candidate, address.ai_addr, address.ai_addrlen) != 0 && errno != EINPROGRESS)
             return std::strerror(errno);
 
-        auto watched = std::array {pollfd {candidate, POLLOUT, 0}, pollfd {connection.wakeReader, POLLIN, 0}};
-
-        if (::poll(watched.data(), watched.size(), setupTimeoutMilliseconds) <= 0)
+        if (!waitUntilConnectedOrStopped(candidate))
             return timedOut;
 
         auto socketError = 0;

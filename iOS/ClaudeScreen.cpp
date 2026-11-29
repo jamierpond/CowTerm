@@ -17,6 +17,7 @@ ClaudeScreen::Panel::Panel(const term::AppConfig& config)
 {
     addAndMakeVisible(list);
     addChildComponent(chat);
+    chat.setVisible(false);
 }
 
 void ClaudeScreen::Panel::resized()

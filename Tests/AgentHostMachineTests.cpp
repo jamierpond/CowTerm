@@ -48,7 +48,7 @@ public:
     void start() override
     {
         if (behaviour == HostBehaviour::IsNotInstalled)
-            eacp::Threads::callAsync([ended = onEnded] { ended({false, commandNotFound}); });
+            eacp::Threads::callAsync([ended = onEnded] { ended({false, commandNotFound, {}}); });
     }
 
     void send(const std::string& line) override
@@ -81,7 +81,7 @@ AgentHostLinkFactory makeScriptedFactory(HostBehaviour behaviour)
 
 AgentHostMachineTiming makeQuickTiming()
 {
-    return {quickTimeout, noRetry};
+    return {quickTimeout, noRetry, noRetry};
 }
 
 void waitFor(const AgentHostMachine& machine, MachineAvailability availability)
@@ -126,7 +126,7 @@ auto tSilentHost = test("AgentHostMachine/aHostThatNeverAnswersStopsWaiting") = 
 
 auto tEndingWords = test("AgentHostCommands/eachWayALinkEndsHasItsOwnSentence") = []
 {
-    check(describeLinkEnding(machineName, true, {false, sshFailed}) == "could not reach tamby over ssh");
-    check(describeLinkEnding("big-cow", false, {true, 0}) == "claude-agent-host is not installed on big-cow");
-    check(describeLinkEnding(machineName, true, {false, 1}) == "claude-agent-host on tamby stopped (exit code 1)");
+    check(describeLinkEnding(machineName, true, {false, sshFailed, {}}) == "could not reach tamby over ssh");
+    check(describeLinkEnding("big-cow", false, {true, 0, {}}) == "claude-agent-host is not installed on big-cow");
+    check(describeLinkEnding(machineName, true, {false, 1, {}}) == "claude-agent-host on tamby stopped (exit code 1)");
 };

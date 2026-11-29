@@ -127,6 +127,7 @@ void AgentHostMachine::startClient()
 void AgentHostMachine::handleInitialized()
 {
     answerTimer.reset();
+    failuresInARow = 0;
     availability = MachineAvailability::Available;
     refreshSessions();
     subscribeToWatchedChat();
@@ -193,7 +194,9 @@ void AgentHostMachine::becomeNotAvailable(const std::string& reason)
     eacp::Threads::callAsync([finished = std::shared_ptr<AgentHostLink> {std::move(link)},
                               finishedClient = std::shared_ptr<ahp::AgentHostClient> {std::move(client)}] {});
 
-    scheduleOnMainThread(timing.retryInterval, retryTimer, [this] { connect(); });
+    ++failuresInARow;
+    const auto retryDelay = failuresInARow == 1 ? timing.firstRetryInterval : timing.retryInterval;
+    scheduleOnMainThread(retryDelay, retryTimer, [this] { connect(); });
     onChanged();
 }
 

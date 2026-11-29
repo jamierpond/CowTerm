@@ -19,15 +19,15 @@ ChildProcessAgentHostLink::~ChildProcessAgentHostLink() = default;
 void ChildProcessAgentHostLink::start()
 {
     if (command.executable.empty())
-        return onEnded({true, 0});
+        return onEnded({true, 0, {}});
 
     connection = std::make_unique<ahp::ChildProcessConnection>(
         ahp::ChildProcessConnectionOptions {command.executable, command.arguments});
     connection->onMessage = [this](const std::string& line) { onMessage(line); };
-    connection->onExit = [this](int exitCode) { onEnded({false, exitCode}); };
+    connection->onExit = [this](int exitCode) { onEnded({false, exitCode, {}}); };
 
     if (!connection->start())
-        onEnded({true, 0});
+        onEnded({true, 0, {}});
 }
 
 void ChildProcessAgentHostLink::send(const std::string& line)

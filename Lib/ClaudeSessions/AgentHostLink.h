@@ -12,6 +12,9 @@ struct AgentHostLinkEnding
     // The program never started: no ssh, or no claude-agent-host on this machine.
     bool didNotStart = false;
     int exitCode = 0;
+
+    // What ssh said about a link that never came up; empty when it says nothing.
+    std::string errorOutput;
 };
 
 // One line-delimited stream to `claude-agent-host --stdio` on a machine: a

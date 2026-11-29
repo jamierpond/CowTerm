@@ -136,7 +136,7 @@ float SessionListView::calculateRowHeight() const
 
 float SessionListView::calculateHeaderHeight() const
 {
-    auto lineCount = 1.0f + static_cast<float>(list.notices.size());
+    auto lineCount = 1.0f + static_cast<float>(wrapNotices().size());
     auto height = findLineHeight(*this, style.titleFont) + lineCount * findLineHeight(*this, style.detailFont);
 
     if (!keyHint.empty())
@@ -166,6 +166,26 @@ void SessionListView::layOutRows()
     viewport.setContentSize(viewport.getWidth(), rowCount * (calculateRowHeight() + rowGap) + outerPadding);
 }
 
+// Each machine's notice wrapped to the width, so a phone shows the reason whole.
+std::vector<std::string> SessionListView::wrapNotices() const
+{
+    const auto width = getWidth() - 2.0f * outerPadding;
+    auto lines = std::vector<std::string> {};
+
+    if (width <= 0.0f)
+        return lines;
+
+    for (const auto& notice: list.notices)
+    {
+        const auto glyph = notice.availability == MachineAvailability::Connecting ? "… " : "✗ ";
+
+        for (auto& line: wrapTextToWidth(glyph + notice.text, width, detailWidths.makeMeasurer()))
+            lines.push_back(std::move(line));
+    }
+
+    return lines;
+}
+
 std::string SessionListView::describeHeading() const
 {
     return std::string {heading} + " · " + std::to_string(list.sessions.size());
@@ -193,11 +213,9 @@ void SessionListView::paint(UI::Graphics& g)
         y += g.lineHeight();
     }
 
-    for (const auto& notice: list.notices)
+    for (const auto& line: wrapNotices())
     {
-        const auto glyph = notice.availability == MachineAvailability::Connecting ? "… " : "✗ ";
-        g.drawText(truncateTextToWidth(glyph + notice.text, width, measureDetail),
-                   {outerPadding, y, width, g.lineHeight()});
+        g.drawText(line, {outerPadding, y, width, g.lineHeight()});
         y += g.lineHeight();
     }
 

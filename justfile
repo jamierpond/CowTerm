@@ -268,7 +268,7 @@ ios-screenshots:
     scripts/screenshot-ios-overview.sh {{screenshot_folder}}
 
 # Screenshot the phone's Claude session list and a live chat from real hosts, in a simulator of its own
-ios-screenshots-claude destinations="jamiepond@macprorack,jamiepond@tamby" output=(screenshot_folder / "claude"): ios-build
+ios-screenshots-claude destinations="jamiepond@macprorack,jamiepond@tamby=jamies-mac-mini.tail8acf23.ts.net" output=(screenshot_folder / "claude"): ios-build
     scripts/screenshot-ios-claude.sh {{destinations}} {{output}}
 
 # Screenshot the invented name failures: the overview in each network state and the pane screen with its link down, portrait and landscape

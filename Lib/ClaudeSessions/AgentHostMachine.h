@@ -28,7 +28,10 @@ struct AgentHostMachineTiming
     // as not available.
     eacp::Time::MS answerTimeout {15000};
 
-    // How long a machine stays not available before it is tried again.
+    // How long a machine stays not available before it is tried again: soon
+    // after the first failure, which is often a moment's network trouble,
+    // then rarely, as a missing host stays missing.
+    eacp::Time::MS firstRetryInterval {5000};
     eacp::Time::MS retryInterval {60000};
 };
 
@@ -94,6 +97,7 @@ private:
 
     std::unique_ptr<AgentHostLink> link;
     int connectionCount = 0;
+    int failuresInARow = 0;
     std::unique_ptr<ahp::AgentHostClient> client;
     MachineAvailability availability = MachineAvailability::Connecting;
     std::string unavailableReason;

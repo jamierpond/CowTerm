@@ -15,7 +15,7 @@ EmbeddedSshAgentHostLink::EmbeddedSshAgentHostLink(const SshDestination& destina
 void EmbeddedSshAgentHostLink::start()
 {
     command.onOutput = [this](const std::string& bytes) { receiveOutput(bytes); };
-    command.onEnded = [this](int exitCode, const std::string&) { onEnded({false, exitCode}); };
+    command.onEnded = [this](int exitCode, const std::string& errorOutput) { onEnded({false, exitCode, errorOutput}); };
     command.start();
 }
 

@@ -12,6 +12,16 @@ constexpr auto connectTimeout = "ConnectTimeout=10";
 constexpr auto serverAliveInterval = "ServerAliveInterval=5";
 constexpr auto serverAliveCountMax = "ServerAliveCountMax=3";
 
+std::string describeUnreachableMachine(const std::string& machine, const std::string& errorOutput)
+{
+    const auto firstLine = errorOutput.substr(0, errorOutput.find('\n'));
+
+    if (firstLine.empty())
+        return "could not reach " + machine + " over ssh";
+
+    return "could not reach " + machine + " over ssh: " + firstLine;
+}
+
 std::string describeMissingHost(const std::string& machine)
 {
     return std::string {agentHostName} + " is not installed on " + machine;
@@ -39,7 +49,7 @@ std::string describeLinkEnding(const std::string& machine, bool isRemote, const 
         return describeMissingHost(machine);
 
     if (isRemote && ending.exitCode == sshFailedExitCode)
-        return "could not reach " + machine + " over ssh";
+        return describeUnreachableMachine(machine, ending.errorOutput);
 
     return std::string {agentHostName} + " on " + machine + " stopped (exit code " + std::to_string(ending.exitCode)
            + ")";

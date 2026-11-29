@@ -59,6 +59,7 @@ struct ClaudePanel::Native
             list.setKeyHint(keyHint);
             addAndMakeVisible(list);
             addChildComponent(chat);
+            chat.setVisible(false);
         }
 
         void paint(UI::Graphics& g) override { g.fillAll(style.getBackground()); }
