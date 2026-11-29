@@ -9,6 +9,7 @@
 #include <eacp/Core/Platform/Platform.h>
 
 #include <algorithm>
+#include <map>
 
 namespace term::claude
 {
@@ -73,6 +74,46 @@ std::vector<ByteSpan> findLinksInField(const std::string& text)
         links.push_back({url.begin, url.end});
 
     return links;
+}
+
+std::vector<ByteSpan> findLinkPiecesOnLine(const std::vector<ByteSpan>& links, const ChatLine& line)
+{
+    auto pieces = std::vector<ByteSpan> {};
+
+    for (const auto& link: links)
+    {
+        if (const auto piece = findSpanOnLine(link, line.source); !piece.isEmpty())
+            pieces.push_back(piece);
+    }
+
+    return pieces;
+}
+
+// Each of the block's lines' URLs, as bytes of the line, found once per field.
+std::vector<std::vector<ByteSpan>> findLinksOnBlockLines(const ChatBlock& block, const ChatEntry& entry)
+{
+    auto onLines = std::vector<std::vector<ByteSpan>>(block.lines.size());
+    auto linksByField = std::map<ChatTextField, std::vector<ByteSpan>> {};
+
+    for (auto index = std::size_t {0}; index < block.lines.size(); ++index)
+    {
+        const auto field = block.lines[index].field;
+
+        if (field == ChatTextField::None)
+            continue;
+
+        if (!linksByField.contains(field))
+            linksByField[field] = findLinksInField(getFieldText(entry, field));
+
+        onLines[index] = findLinkPiecesOnLine(linksByField[field], block.lines[index]);
+    }
+
+    return onLines;
+}
+
+bool isInAField(const auto& place)
+{
+    return place && place->field != ChatTextField::None;
 }
 
 bool isSameField(const auto& first, const auto& second)
@@ -207,28 +248,10 @@ void ChatView::findLinksOnLines()
 
     for (const auto& block: layout.blocks)
     {
-        auto& blockLinks = linksOnLines.emplace_back(block.lines.size());
+        linksOnLines.emplace_back(block.lines.size());
 
-        if (!onOpenLink)
-            continue;
-
-        const auto& entry = watched->chat.entries[block.entryIndex];
-
-        for (const auto field: {ChatTextField::Text, ChatTextField::ToolInput, ChatTextField::ToolResult})
-        {
-            const auto links = findLinksInField(getFieldText(entry, field));
-
-            for (auto lineIndex = std::size_t {0}; !links.empty() && lineIndex < block.lines.size(); ++lineIndex)
-            {
-                const auto& line = block.lines[lineIndex];
-
-                for (const auto& link: links)
-                {
-                    if (const auto piece = findSpanOnLine(link, line.source); line.field == field && !piece.isEmpty())
-                        blockLinks[lineIndex].push_back(piece);
-                }
-            }
-        }
+        if (onOpenLink)
+            linksOnLines.back() = findLinksOnBlockLines(block, watched->chat.entries[block.entryIndex]);
     }
 }
 
@@ -255,9 +278,19 @@ void ChatView::toggleFolding(std::size_t blockIndex)
     layOutConversation();
 }
 
+bool ChatView::isSelectionIn(std::size_t blockIndex, ChatTextField field) const
+{
+    return hasSelection() && selectionAnchor->blockIndex == blockIndex && selectionAnchor->field == field;
+}
+
+bool ChatView::hasSelection() const
+{
+    return selectionAnchor.has_value() && selectionFocus.has_value() && watched.has_value();
+}
+
 std::string ChatView::getSelectedText() const
 {
-    if (!selectionAnchor || !selectionFocus || !watched)
+    if (!hasSelection())
         return {};
 
     const auto& entry = watched->chat.entries[layout.blocks[selectionAnchor->blockIndex].entryIndex];
@@ -405,24 +438,35 @@ ChatView::Conversation::Conversation(ChatView& ownerToUse)
     setInterceptsMouseClicks(true);
 }
 
+std::string ChatView::describeMissingConversation() const
+{
+    if (!watched)
+        return goneText;
+
+    if (watched->hasArrived)
+        return emptyChatText;
+
+    if (!watched->unavailableReason.empty())
+        return "The host could not send this conversation: " + watched->unavailableReason;
+
+    return loadingText;
+}
+
+bool ChatView::hasConversationToShow() const
+{
+    return watched && watched->hasArrived && !layout.blocks.empty();
+}
+
 void ChatView::Conversation::paint(UI::Graphics& g)
 {
     const auto& style = owner.style;
 
-    if (!owner.watched || !owner.watched->hasArrived || owner.layout.blocks.empty())
+    if (!owner.hasConversationToShow())
     {
-        auto message = std::string {loadingText};
-
-        if (!owner.watched)
-            message = goneText;
-        else if (owner.watched->hasArrived)
-            message = emptyChatText;
-        else if (!owner.watched->unavailableReason.empty())
-            message = "The host could not send this conversation: " + owner.watched->unavailableReason;
-
         g.setFont(style.bodyFont);
         g.setColour(style.getDimText());
-        g.drawText(message, {outerPadding, outerPadding, getWidth() - 2.0f * outerPadding, g.lineHeight()});
+        g.drawText(owner.describeMissingConversation(),
+                   {outerPadding, outerPadding, getWidth() - 2.0f * outerPadding, g.lineHeight()});
         return;
     }
 
@@ -486,14 +530,13 @@ void ChatView::Conversation::paintSelectionOnLine(UI::Graphics& g,
                                                   const ChatLine& line,
                                                   float top) const
 {
-    const auto& anchor = owner.selectionAnchor;
-    const auto& focus = owner.selectionFocus;
     const auto blockIndex = static_cast<std::size_t>(&block - owner.layout.blocks.data());
 
-    if (!anchor || !focus || anchor->blockIndex != blockIndex || anchor->field != line.field)
+    if (!owner.isSelectionIn(blockIndex, line.field))
         return;
 
-    const auto selected = findSpanOnLine(TextSelection {anchor->byteIndex, focus->byteIndex}.getSpan(), line.source);
+    const auto selection = TextSelection {owner.selectionAnchor->byteIndex, owner.selectionFocus->byteIndex};
+    const auto selected = findSpanOnLine(selection.getSpan(), line.source);
 
     if (selected.isEmpty())
         return;
@@ -544,16 +587,24 @@ void ChatView::Conversation::paintLine(UI::Graphics& g, std::size_t blockIndex, 
     g.drawText(line.text.substr(drawnUpTo), findPieceStart(drawnUpTo));
 }
 
+namespace
+{
+bool isInBlock(const ChatBlock& block, float y)
+{
+    return y >= block.top && y < block.top + block.height;
+}
+} // namespace
+
 std::optional<ChatView::SelectionPlace> ChatView::Conversation::findPlaceAt(Point position) const
 {
     const auto lineHeight = findLineHeight(owner, owner.style.bodyFont);
     const auto y = position.y - outerPadding;
 
-    for (auto index = std::size_t {0}; index < owner.layout.blocks.size(); ++index)
+    for (auto index = std::size_t {0}; lineHeight > 0.0f && index < owner.layout.blocks.size(); ++index)
     {
         const auto& block = owner.layout.blocks[index];
 
-        if (y < block.top || y >= block.top + block.height || lineHeight <= 0.0f)
+        if (!isInBlock(block, y))
             continue;
 
         const auto lineIndex = std::min(static_cast<std::size_t>((y - block.top) / lineHeight), block.lines.size() - 1);
@@ -570,7 +621,7 @@ std::optional<std::string> ChatView::Conversation::findLinkAt(Point position) co
 {
     const auto place = findPlaceAt(position);
 
-    if (!owner.onOpenLink || !place || place->field == ChatTextField::None)
+    if (!owner.onOpenLink || !isInAField(place))
         return std::nullopt;
 
     const auto& entry = owner.watched->chat.entries[owner.layout.blocks[place->blockIndex].entryIndex];
@@ -593,7 +644,7 @@ void ChatView::Conversation::mouseDown(const UI::MouseEvent& event)
     if (event.fromTouch)
         return;
 
-    if (const auto place = findPlaceAt(event.position); place && place->field != ChatTextField::None)
+    if (const auto place = findPlaceAt(event.position); isInAField(place))
     {
         owner.selectionAnchor = place;
         owner.selectionFocus = place;

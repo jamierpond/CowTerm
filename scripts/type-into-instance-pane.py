@@ -72,20 +72,30 @@ def main():
     send = lambda message: (bridge.stdin.write(frame(message)), bridge.stdin.flush())
     panes = find_pane_ids(bridge)
     if "--stop-instance" in arguments:
-        for pane in panes:
-            send(f"kill {pane}")
-        send("quit-server")
-    elif len(panes) != 1:
-        print(f"expected one pane in the instance, found {len(panes)}")
-        return 1
+        status = stop_instance(send, panes)
     else:
-        for text in arguments[1:]:
-            time.sleep(pause)
-            send(f"write {panes[0]} input\n" + text.replace("\\r", "\r"))
-        print(f"typed {len(arguments) - 1} texts into pane {panes[0]}")
+        status = type_texts(send, panes, arguments[1:], pause)
     time.sleep(1)
     bridge.stdin.close()
     bridge.wait(timeout=5)
+    return status
+
+
+def stop_instance(send, panes):
+    for pane in panes:
+        send(f"kill {pane}")
+    send("quit-server")
+    return 0
+
+
+def type_texts(send, panes, texts, pause):
+    if len(panes) != 1:
+        print(f"expected one pane in the instance, found {len(panes)}")
+        return 1
+    for text in texts:
+        time.sleep(pause)
+        send(f"write {panes[0]} input\n" + text.replace("\\r", "\r"))
+    print(f"typed {len(texts)} texts into pane {panes[0]}")
     return 0
 
 

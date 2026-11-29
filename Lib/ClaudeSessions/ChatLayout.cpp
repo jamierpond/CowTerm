@@ -44,45 +44,59 @@ struct ShownPart
     std::size_t sourceLinesLeftOut = 0;
 };
 
-ShownPart findShownPart(const std::string& text, std::size_t longestLineCount)
+std::size_t findEndOfFirstLines(const std::string& text, std::size_t lineCount)
 {
-    constexpr auto longestBytesPerShownLine = std::size_t {400};
     auto end = std::size_t {0};
 
-    for (auto line = std::size_t {0}; line < longestLineCount && end < text.size(); ++line)
+    for (auto line = std::size_t {0}; line < lineCount && end < text.size(); ++line)
     {
         const auto newline = text.find('\n', end);
         end = newline == std::string::npos ? text.size() : newline + 1;
     }
 
-    end = std::min({end, text.size(), longestLineCount * longestBytesPerShownLine});
-    const auto rest = std::string_view {text}.substr(end);
-    auto leftOut = static_cast<std::size_t>(std::ranges::count(rest, '\n'));
+    return end;
+}
 
-    if (!rest.empty() && rest.back() != '\n')
-        ++leftOut;
+std::size_t countSourceLines(std::string_view text)
+{
+    const auto breaks = static_cast<std::size_t>(std::ranges::count(text, '\n'));
+    const auto endsWithoutBreak = !text.empty() && text.back() != '\n';
+    return breaks + static_cast<std::size_t>(endsWithoutBreak);
+}
 
-    // The line break that ends the shown part would wrap to an empty line of its own.
-    if (end > 0 && end < text.size() && text[end - 1] == '\n')
+ShownPart findShownPart(const std::string& text, std::size_t longestLineCount)
+{
+    constexpr auto longestBytesPerShownLine = std::size_t {400};
+    auto end = std::min(findEndOfFirstLines(text, longestLineCount), longestLineCount * longestBytesPerShownLine);
+    const auto leftOut = countSourceLines(std::string_view {text}.substr(end));
+    const auto endsOnABreak = end > 0 && text[end - 1] == '\n';
+
+    // That line break would wrap to an empty line of its own.
+    if (endsOnABreak && end < text.size())
         --end;
 
     return {end, leftOut};
 }
 
+struct FieldToWrap
+{
+    ChatTextField field = ChatTextField::Text;
+    ChatLineStyle style = ChatLineStyle::Reply;
+    std::size_t longestLineCount = std::numeric_limits<std::size_t>::max();
+};
+
 void addWrappedField(std::vector<ChatLine>& lines,
                      const ChatEntry& entry,
-                     ChatTextField field,
-                     ChatLineStyle style,
-                     std::size_t longestLineCount,
+                     const FieldToWrap& toWrap,
                      const ChatLayoutSettings& settings)
 {
-    const auto& text = getFieldText(entry, field);
-    const auto shown = findShownPart(text, longestLineCount);
+    const auto& text = getFieldText(entry, toWrap.field);
+    const auto shown = findShownPart(text, toWrap.longestLineCount);
     const auto wrapped = wrapTextToWidthKeepingPositions(text.substr(0, shown.length), settings.width, settings.measureWidth);
-    const auto shownCount = std::min(wrapped.size(), longestLineCount);
+    const auto shownCount = std::min(wrapped.size(), toWrap.longestLineCount);
 
     for (auto index = std::size_t {0}; index < shownCount; ++index)
-        lines.push_back({style, field, wrapped[index], getWrappedLineText(text, wrapped[index])});
+        lines.push_back({toWrap.style, toWrap.field, wrapped[index], getWrappedLineText(text, wrapped[index])});
 
     const auto leftOut = wrapped.size() - shownCount + shown.sourceLinesLeftOut;
 
@@ -103,32 +117,31 @@ void addFoldedHeader(std::vector<ChatLine>& lines,
 void addToolCallLines(std::vector<ChatLine>& lines, const ChatEntry& entry, const ChatLayoutSettings& settings)
 {
     if (!entry.toolInput.empty())
-        addWrappedField(lines, entry, ChatTextField::ToolInput, ChatLineStyle::ToolInput, longestToolInputLineCount, settings);
+        addWrappedField(lines, entry, {ChatTextField::ToolInput, ChatLineStyle::ToolInput, longestToolInputLineCount}, settings);
 
     if (!entry.toolResult.empty())
-        addWrappedField(lines, entry, ChatTextField::ToolResult, ChatLineStyle::ToolResult, longestToolResultLineCount, settings);
+        addWrappedField(lines, entry, {ChatTextField::ToolResult, ChatLineStyle::ToolResult, longestToolResultLineCount}, settings);
 }
 
 std::vector<ChatLine> layOutUnfoldableEntry(const ChatEntry& entry, const ChatLayoutSettings& settings)
 {
     auto lines = std::vector<ChatLine> {};
-    constexpr auto everyLine = std::numeric_limits<std::size_t>::max();
 
     switch (entry.kind)
     {
         case ChatEntryKind::UserPrompt:
             lines.push_back(makeLabelLine(ChatLineStyle::SpeakerLabel, youLabel));
-            addWrappedField(lines, entry, ChatTextField::Text, ChatLineStyle::Prompt, longestPromptLineCount, settings);
+            addWrappedField(lines, entry, {ChatTextField::Text, ChatLineStyle::Prompt, longestPromptLineCount}, settings);
             break;
         case ChatEntryKind::AssistantText:
             lines.push_back(makeLabelLine(ChatLineStyle::SpeakerLabel, claudeLabel));
-            addWrappedField(lines, entry, ChatTextField::Text, ChatLineStyle::Reply, everyLine, settings);
+            addWrappedField(lines, entry, {ChatTextField::Text, ChatLineStyle::Reply}, settings);
             break;
         case ChatEntryKind::Error:
-            addWrappedField(lines, entry, ChatTextField::Text, ChatLineStyle::Error, everyLine, settings);
+            addWrappedField(lines, entry, {ChatTextField::Text, ChatLineStyle::Error}, settings);
             break;
         default:
-            addWrappedField(lines, entry, ChatTextField::Text, ChatLineStyle::Notice, everyLine, settings);
+            addWrappedField(lines, entry, {ChatTextField::Text, ChatLineStyle::Notice}, settings);
             break;
     }
 
@@ -143,10 +156,8 @@ std::vector<ChatLine> layOutFoldableEntry(const ChatEntry& entry, bool isUnfolde
     if (!isUnfolded)
         return lines;
 
-    constexpr auto everyLine = std::numeric_limits<std::size_t>::max();
-
     if (entry.kind == ChatEntryKind::Thinking)
-        addWrappedField(lines, entry, ChatTextField::Text, ChatLineStyle::Thinking, everyLine, settings);
+        addWrappedField(lines, entry, {ChatTextField::Text, ChatLineStyle::Thinking}, settings);
     else
         addToolCallLines(lines, entry, settings);
 

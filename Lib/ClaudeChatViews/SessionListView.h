@@ -65,6 +65,7 @@ private:
     void moveSelection(int delta);
     void scrollSelectedRowIntoView();
     void chooseRow(std::size_t index);
+    bool chooseSelectedRowForKey(const eacp::UI::KeyEvent& event);
     std::string describeHeading() const;
 
     const AppConfig& config;

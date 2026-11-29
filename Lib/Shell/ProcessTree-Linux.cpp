@@ -16,6 +16,11 @@ bool isProcessDirectoryName(const std::string& name)
     return !name.empty() && std::ranges::all_of(name, [](char c) { return c >= '0' && c <= '9'; });
 }
 
+bool isNameBetween(std::size_t nameStart, std::size_t nameEnd)
+{
+    return nameStart != std::string::npos && nameEnd != std::string::npos && nameEnd > nameStart;
+}
+
 // /proc/<pid>/stat is "pid (name) state ppid ...", and the name may hold
 // spaces and brackets, so it runs to the last ')'.
 std::optional<ProcessTableEntry> parseProcessStatLine(const std::string& line)
@@ -23,7 +28,7 @@ std::optional<ProcessTableEntry> parseProcessStatLine(const std::string& line)
     const auto nameStart = line.find('(');
     const auto nameEnd = line.rfind(')');
 
-    if (nameStart == std::string::npos || nameEnd == std::string::npos || nameEnd < nameStart)
+    if (!isNameBetween(nameStart, nameEnd))
         return std::nullopt;
 
     const auto fields = eacp::Strings::split(line.substr(nameEnd + 1), ' ');

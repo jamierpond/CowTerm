@@ -4,6 +4,8 @@
 #include <Multiplexer/TextLayout.h>
 
 #include <algorithm>
+#include <limits>
+#include <optional>
 
 namespace term::claude
 {
@@ -33,6 +35,32 @@ bool isPreviousKey(const UI::KeyEvent& event)
 bool isNextKey(const UI::KeyEvent& event)
 {
     return event.keyCode == KeyCode::DownArrow || (event.modifiers.control && event.charactersIgnoringModifiers == "n");
+}
+
+// Past every row when y is above the first or no row has a height yet.
+std::size_t findRowIndexAt(float y, float step)
+{
+    if (y < 0.0f || step <= 0.0f)
+        return std::numeric_limits<std::size_t>::max();
+
+    return static_cast<std::size_t>(y / step);
+}
+
+std::optional<int> findSelectionMove(const UI::KeyEvent& event)
+{
+    if (isPreviousKey(event))
+        return -1;
+
+    if (isNextKey(event))
+        return 1;
+
+    if (event.keyCode == KeyCode::PageUp)
+        return -pageRowCount;
+
+    if (event.keyCode == KeyCode::PageDown)
+        return pageRowCount;
+
+    return std::nullopt;
 }
 
 HostRowColours findHostColours(const AppConfig& config, const SessionRow& row)
@@ -159,20 +187,32 @@ void SessionListView::paint(UI::Graphics& g)
 
 bool SessionListView::keyDown(const UI::KeyEvent& event)
 {
-    if (isPreviousKey(event))
-        moveSelection(-1);
-    else if (isNextKey(event))
-        moveSelection(1);
-    else if (event.keyCode == KeyCode::PageUp)
-        moveSelection(-pageRowCount);
-    else if (event.keyCode == KeyCode::PageDown)
-        moveSelection(pageRowCount);
-    else if (event.keyCode == KeyCode::Escape)
+    if (const auto delta = findSelectionMove(event))
+    {
+        moveSelection(*delta);
+        return true;
+    }
+
+    if (event.keyCode == KeyCode::Escape)
+    {
         onDismissed();
-    else if (event.keyCode == KeyCode::Return && selectedRow >= 0)
-        chooseRow(static_cast<std::size_t>(selectedRow));
-    else if (event.keyCode == KeyCode::Tab && selectedRow >= 0)
-        onChatChosen(list.sessions[static_cast<std::size_t>(selectedRow)]);
+        return true;
+    }
+
+    return chooseSelectedRowForKey(event);
+}
+
+bool SessionListView::chooseSelectedRowForKey(const UI::KeyEvent& event)
+{
+    if (selectedRow < 0)
+        return false;
+
+    const auto& session = list.sessions[static_cast<std::size_t>(selectedRow)];
+
+    if (event.keyCode == KeyCode::Return)
+        onSessionChosen(session);
+    else if (event.keyCode == KeyCode::Tab)
+        onChatChosen(session);
     else
         return false;
 
@@ -281,12 +321,9 @@ void SessionListView::Rows::mouseUp(const UI::MouseEvent& event)
 {
     const auto step = owner.calculateRowHeight() + rowGap;
 
-    if (!isTap(event) || event.position.y < 0.0f || step <= 0.0f)
-        return;
+    const auto index = findRowIndexAt(event.position.y, step);
 
-    const auto index = static_cast<std::size_t>(event.position.y / step);
-
-    if (index >= owner.list.sessions.size())
+    if (!isTap(event) || index >= owner.list.sessions.size())
         return;
 
     owner.selectedRow = static_cast<int>(index);

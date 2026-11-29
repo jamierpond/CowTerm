@@ -86,6 +86,10 @@ private:
         ChatView& owner;
     };
 
+    bool hasSelection() const;
+    bool isSelectionIn(std::size_t blockIndex, ChatTextField field) const;
+    bool hasConversationToShow() const;
+    std::string describeMissingConversation() const;
     float calculateHeaderHeight() const;
     float calculateFooterHeight() const;
     void layOutConversation();

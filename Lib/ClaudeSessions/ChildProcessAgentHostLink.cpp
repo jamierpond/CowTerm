@@ -50,9 +50,9 @@ bool isExecutableFile(const std::filesystem::path& path)
     return !error && std::filesystem::is_regular_file(status)
            && (status.permissions() & executableBits) != std::filesystem::perms::none;
 }
-} // namespace
 
-std::string findLocalAgentHostExecutable(const std::string& homeDirectory, const std::string& searchPath)
+std::vector<std::filesystem::path> listAgentHostCandidates(const std::string& homeDirectory,
+                                                           const std::string& searchPath)
 {
     auto candidates = std::vector<std::filesystem::path> {};
 
@@ -65,7 +65,13 @@ std::string findLocalAgentHostExecutable(const std::string& homeDirectory, const
             candidates.push_back(std::filesystem::path {directory} / agentHostFileName);
     }
 
-    for (const auto& candidate: candidates)
+    return candidates;
+}
+} // namespace
+
+std::string findLocalAgentHostExecutable(const std::string& homeDirectory, const std::string& searchPath)
+{
+    for (const auto& candidate: listAgentHostCandidates(homeDirectory, searchPath))
     {
         if (isExecutableFile(candidate))
             return candidate.string();
