@@ -15,10 +15,13 @@ shift 2
 git archive --format=tar HEAD | ssh -o BatchMode=yes "$host" \
     "rm -rf $folder/src && mkdir -p $folder/src && tar -x -C $folder/src"
 
+# Linux borrows its build dependencies from the dev shell; macOS needs none.
 ssh -o BatchMode=yes "$host" "bash -lc 'set -e
 cd $folder/src
-scripts/with-linux-deps.sh cmake -S . -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCOWTERM_HEADLESS=ON $* > ../configure.log
-scripts/with-linux-deps.sh cmake --build ../build --target CowTermDaemon CowTermCli > ../build.log
+deps=
+[ \"\$(uname -s)\" = Linux ] && deps=scripts/with-linux-deps.sh
+\$deps cmake -S . -B ../build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCOWTERM_HEADLESS=ON $* > ../configure.log
+\$deps cmake --build ../build --target CowTermDaemon CowTermCli > ../build.log
 mkdir -p ../bin
 cp ../build/Daemon/CowTermDaemon ../bin/cowtermd
 cp ../build/Remote/ct ../bin/ct

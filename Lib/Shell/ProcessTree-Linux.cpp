@@ -32,7 +32,7 @@ std::optional<ProcessTableEntry> parseProcessStatLine(const std::string& line)
         return std::nullopt;
 
     const auto fields = eacp::Strings::split(line.substr(nameEnd + 1), ' ');
-    constexpr auto parentFieldIndex = std::size_t {2};
+    constexpr auto parentFieldIndex = 2;
 
     if (fields.size() <= parentFieldIndex)
         return std::nullopt;
