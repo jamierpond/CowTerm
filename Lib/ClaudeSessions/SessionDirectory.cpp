@@ -2,12 +2,25 @@
 
 #include "PaneMatching.h"
 
+#include <Multiplexer/LocalHostName.h>
+#include <Multiplexer/RemoteLocation.h>
+
 #include <eacp/Core/Threads/Async.h>
 
 #include <algorithm>
 
 namespace term::claude
 {
+std::vector<MachineToReach> listMachinesToReach(const AppConfig& config)
+{
+    auto machines = std::vector<MachineToReach> {{{}, getThisMachineName(config)}};
+
+    for (const auto& host: remote::collectRemoteHosts(config.searchDirs))
+        machines.push_back({host, host});
+
+    return machines;
+}
+
 SessionDirectory::SessionDirectory(const std::vector<MachineToReach>& machinesToReach,
                                    const AgentHostLinkFactory& makeLink,
                                    AgentHostMachineTiming timing,

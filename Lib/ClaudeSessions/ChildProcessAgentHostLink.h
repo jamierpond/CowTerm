@@ -29,6 +29,10 @@ private:
     std::unique_ptr<ahp::ChildProcessConnection> connection;
 };
 
+// ~/.local/bin/claude-agent-host, else the first on searchPath (PATH's
+// value); empty when neither has one.
+std::string findLocalAgentHostExecutable(const std::string& homeDirectory, const std::string& searchPath);
+
 // The Mac app's AgentHostLinkFactory: localAgentHostExecutable for this
 // machine (empty when the app found none), ssh for every other host.
 AgentHostLinkFactory makeChildProcessAgentHostLinkFactory(const std::string& localAgentHostExecutable);

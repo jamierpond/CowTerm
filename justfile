@@ -275,6 +275,16 @@ ios-screenshots-name-failures:
 render-host-colours output="build/renders/host-colours" config="":
     scripts/render-host-colours.sh "{{output}}" {{config}}
 
+# Render the Claude session list and one session's chat from the real claude-agent-host on each machine, at four window shapes, with colour-blind and greyscale views
+render-claude-chat output="build/renders/claude-chat" session="": configure
+    {{deps}} cmake --build {{build_dir}} --target CowTermRenderClaudeChat
+    scripts/render-claude-chat.sh "{{output}}" {{session}}
+
+[doc("Build and run the tests of the Claude session list, chat and pane matching")]
+test-claude-chat: configure
+    {{deps}} cmake --build {{build_dir}} --target CowTermClaudeSessionsTests
+    {{deps}} ctest --test-dir {{build_dir}} --output-on-failure -R "ClaudeSession|ClaudeChat|ChatLayout|SessionList|PaneMatching|PaneProcesses|ProcessTree|AgentHost"
+
 # Write protanopia, deuteranopia and greyscale versions of a screenshot beside it
 simulate-colour-vision screenshot:
     scripts/simulate-colour-vision.py {{screenshot}}

@@ -98,8 +98,8 @@ void AgentHostMachine::connect()
             });
     };
 
-    startClient();
     link->start();
+    startClient();
     onChanged();
 }
 

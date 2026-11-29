@@ -22,6 +22,8 @@
 #   CowTermClaudeSessions every machine's Claude sessions through
 #                        claude-agent-host: the list, one chat, pane matching.
 #                        Multiplexer + ClaudeCodeCpp's AgentHostProtocol.
+#   CowTermClaudeChatViews the session list and chat view, shared by the Mac
+#                        app and the phone. ClaudeSessions + TerminalView + UI.
 #   CowTermTerminalView  the embeddable GPU terminal widget — what another
 #                        project links to put a terminal pane in its window.
 #                        Emulator + Shell; never Multiplexer.
@@ -45,4 +47,5 @@ if (NOT COWTERM_HEADLESS)
 endif ()
 if (COWTERM_CLAUDE_CHAT)
     add_subdirectory(ClaudeSessions)
+    add_subdirectory(ClaudeChatViews)
 endif ()

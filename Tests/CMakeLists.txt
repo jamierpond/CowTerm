@@ -426,7 +426,15 @@ if (TARGET CowTerm::ClaudeSessions)
             SOURCES
                 ClaudeSessionRowTests.cpp
                 ClaudeChatTests.cpp
+                ChatLayoutTests.cpp
                 PaneMatchingTests.cpp
                 AgentHostMachineTests.cpp
             TARGETS CowTerm::ClaudeSessions)
+endif ()
+
+# Not a test: the Claude session list and a chat rendered off screen from the
+# real claude-agent-host on each machine (scripts/render-claude-chat.sh).
+if (TARGET CowTerm::ClaudeChatViews)
+    add_executable(CowTermRenderClaudeChat ../Bench/RenderClaudeChat.cpp)
+    target_link_libraries(CowTermRenderClaudeChat PRIVATE CowTerm::ClaudeChatViews eacp-ui eacp-text)
 endif ()

@@ -6,6 +6,8 @@
 add_library(CowTermClaudeSessions STATIC
         AgentHostCommands.cpp
         AgentHostMachine.cpp
+        ChatLayout.cpp
+        SessionListText.cpp
         ClaudeChat.cpp
         ClaudeSessionRow.cpp
         PaneMatching.cpp

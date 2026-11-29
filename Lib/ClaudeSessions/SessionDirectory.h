@@ -4,6 +4,8 @@
 #include "ClaudeChat.h"
 #include "SessionList.h"
 
+#include <Multiplexer/Config.h>
+
 #include <functional>
 #include <map>
 #include <memory>
@@ -19,6 +21,9 @@ struct MachineToReach
     std::string host;
     std::string machineName;
 };
+
+// This machine first, then every host searchDirs names, as CowTerm reaches them.
+std::vector<MachineToReach> listMachinesToReach(const AppConfig& config);
 
 // The session being read in the chat view, as it stands now.
 struct WatchedChat
