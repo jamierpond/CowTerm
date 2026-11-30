@@ -118,7 +118,7 @@ protected:
                             float headerHeight) const;
 
     // A row's or card's colours for its host; an empty host is this machine.
-    HostRowColours getHostRowColoursFor(const std::string& host) const;
+    HostRowColours getHostRowColoursFor(const std::string& hostName) const;
 
     virtual eacp::UI::Rect calculatePanelBounds() const = 0;
 

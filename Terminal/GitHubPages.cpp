@@ -133,24 +133,33 @@ std::string describeFolderProblem(FolderProblem problem)
     return "The pane's folder is not in a git repository.";
 }
 
+PageChoice choosePageAt(std::string url)
+{
+    return {.url = std::move(url), .failureReason = {}};
+}
+
+PageChoice chooseNoPageBecause(std::string failureReason)
+{
+    return {.url = {}, .failureReason = std::move(failureReason)};
+}
+
 PageChoice choosePullRequestPage(const RepositoryFacts& facts,
                                  const std::string& repositoryPage)
 {
     if (!facts.pullRequestUrl.empty())
-        return {.url = facts.pullRequestUrl};
+        return choosePageAt(facts.pullRequestUrl);
 
     if (facts.branch.empty())
-        return {
-            .failureReason =
-                "The pane is on a detached HEAD, so there is no branch to open a pull request for."};
+        return chooseNoPageBecause(
+            "The pane is on a detached HEAD, so there is no branch to open a pull request for.");
 
     if (facts.branch == facts.defaultBranch)
-        return {.failureReason =
-                    "The pane is on " + facts.branch
-                    + ", the default branch, so there is no pull request to open."};
+        return chooseNoPageBecause(
+            "The pane is on " + facts.branch
+            + ", the default branch, so there is no pull request to open.");
 
-    return {.url =
-                makeCompareUrl(repositoryPage, facts.defaultBranch, facts.branch)};
+    return choosePageAt(
+        makeCompareUrl(repositoryPage, facts.defaultBranch, facts.branch));
 }
 } // namespace
 
@@ -258,22 +267,22 @@ bool isQueryUnanswered(const RepositoryFacts& facts)
 PageChoice choosePage(const RepositoryFacts& facts, PageKind kind)
 {
     if (isQueryUnanswered(facts))
-        return {.failureReason = "Could not read the pane's repository."};
+        return chooseNoPageBecause("Could not read the pane's repository.");
 
     if (facts.problem != FolderProblem::none)
-        return {.failureReason = describeFolderProblem(facts.problem)};
+        return chooseNoPageBecause(describeFolderProblem(facts.problem));
 
     if (facts.remoteUrl.empty())
-        return {.failureReason = "The repository has no origin remote."};
+        return chooseNoPageBecause("The repository has no origin remote.");
 
     const auto repositoryPage = convertRemoteUrlToRepositoryPage(facts.remoteUrl);
 
     if (repositoryPage.empty())
-        return {.failureReason =
-                    "origin is " + facts.remoteUrl + ", which is not on GitHub."};
+        return chooseNoPageBecause("origin is " + facts.remoteUrl
+                                   + ", which is not on GitHub.");
 
     if (kind == PageKind::repository)
-        return {.url = repositoryPage};
+        return choosePageAt(repositoryPage);
 
     return choosePullRequestPage(facts, repositoryPage);
 }

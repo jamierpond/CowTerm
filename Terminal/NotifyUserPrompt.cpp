@@ -529,7 +529,7 @@ void NotifyUserPrompt::mouseUp(const MouseEvent&)
 void NotifyUserPrompt::updateHoveredLink(Point position)
 {
     const auto link = findLinkAt(position);
-    const auto cursor = [&]
+    const auto wantedCursor = [&]
     {
         if (link)
             return Graphics::MouseCursor::PointingHand;
@@ -540,8 +540,8 @@ void NotifyUserPrompt::updateHoveredLink(Point position)
         return Graphics::MouseCursor::Default;
     }();
 
-    if (!(getMouseCursor() == cursor))
-        setMouseCursor(cursor);
+    if (!(getMouseCursor() == wantedCursor))
+        setMouseCursor(wantedCursor);
 
     if (link == hoveredLink)
         return;

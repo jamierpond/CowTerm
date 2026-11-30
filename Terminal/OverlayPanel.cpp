@@ -192,12 +192,12 @@ void OverlayPanel::paintHeaderDivider(UI::Graphics& g, Rect panel, float headerH
     g.drawLine({panel.x + dividerInset, y}, {panel.right() - dividerInset, y});
 }
 
-HostRowColours OverlayPanel::getHostRowColoursFor(const std::string& host) const
+HostRowColours OverlayPanel::getHostRowColoursFor(const std::string& hostName) const
 {
-    if (host.empty())
+    if (hostName.empty())
         return thisMachineColours;
 
-    return getColourBlindSafeHostRowColours(config, host);
+    return getColourBlindSafeHostRowColours(config, hostName);
 }
 
 bool SearchablePanel::handleSearchFieldKey(const UI::KeyEvent& event)
