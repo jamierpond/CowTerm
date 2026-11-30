@@ -25,7 +25,7 @@ struct ParsedPaneStateReport
     bool readsClaudeHookInput = false;
 };
 
-// defaultPaneId is $COWTERM_PANE, which --pane overrides.
+// --pane overrides defaultPaneId.
 ParsedPaneStateReport parsePaneStateArguments(const std::vector<std::string>& args,
                                               const std::string& defaultPaneId);
 

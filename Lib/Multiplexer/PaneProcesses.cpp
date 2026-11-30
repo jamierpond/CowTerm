@@ -16,6 +16,8 @@ constexpr auto listSeparator = ' ';
 constexpr auto paneIdField = std::size_t {0};
 constexpr auto processIdsField = std::size_t {1};
 constexpr auto tmuxSessionsField = std::size_t {2};
+constexpr auto clientProcessIdField = std::size_t {0};
+constexpr auto clientActivityField = std::size_t {1};
 
 std::string joinProcessIds(const std::vector<long>& processIds)
 {
@@ -138,6 +140,45 @@ std::vector<TmuxClient> parseTmuxClientList(const std::string& output)
     }
 
     return clients;
+}
+
+std::vector<TmuxClientActivity> parseTmuxClientActivity(const std::string& output)
+{
+    auto clients = std::vector<TmuxClientActivity> {};
+
+    for (const auto& line: splitAtSeparator(output, '\n'))
+    {
+        const auto fields = splitAtSeparator(line, listSeparator);
+        const auto processId = eacp::Strings::parseIntOr(getField(fields, clientProcessIdField));
+
+        if (processId > 0)
+            clients.push_back({processId, eacp::Strings::parseIntOr(getField(fields, clientActivityField))});
+    }
+
+    return clients;
+}
+
+std::optional<std::string> findPaneOfMostRecentTmuxClient(const std::vector<TmuxClientActivity>& clients,
+                                                          const std::vector<PaneProcessReport>& reports)
+{
+    auto found = std::optional<std::string> {};
+    auto foundActivity = 0L;
+
+    for (const auto& report: reports)
+    {
+        for (const auto& client: clients)
+        {
+            const auto isMoreRecent = !found || client.lastActivitySeconds > foundActivity;
+
+            if (isMoreRecent && hasProcess(report, client.processId))
+            {
+                found = report.paneId;
+                foundActivity = client.lastActivitySeconds;
+            }
+        }
+    }
+
+    return found;
 }
 
 void addTmuxSessionsOfClients(std::vector<PaneProcessReport>& reports,

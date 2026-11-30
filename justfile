@@ -409,6 +409,11 @@ check-narrow-resize-on-host host *arguments:
 check-show-user: build
     scripts/check-show-user.sh {{build_dir}}
 
+[doc("Build, then check on a separate daemon instance and a private tmux server that ct inside tmux names the pane showing its tmux session, not the stale $COWTERM_PANE tmux handed down (no window opens)")]
+[unix]
+check-asking-pane-in-tmux: build
+    scripts/check-asking-pane-in-tmux.py {{ if os() == "macos" { build_dir / "Terminal/CowTerm.app/Contents/MacOS/CowTerm" } else { build_dir / "Terminal/CowTerm" } }}
+
 [doc("Build, then show a ct notify-user window with a wrapped URL on a separate development instance (never the installed app) and capture the display to build/renders/notify-user-links.png")]
 [macos]
 show-notify-user-example: build

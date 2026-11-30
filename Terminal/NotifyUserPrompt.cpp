@@ -210,11 +210,15 @@ float NotifyUserPrompt::layoutFooterButtons(Layout& result,
                                             float innerWidth,
                                             float y) const
 {
-    const auto showPaneWidth = calculateButtonWidth(showPaneCaption);
     const auto dismissWidth = calculateButtonWidth(dismissCaption);
 
-    result.buttons.push_back(
-        {ButtonAction::ShowPane, showPaneCaption, {}, {left, y, showPaneWidth, buttonHeight}});
+    if (text.canShowPane)
+    {
+        const auto showPaneWidth = calculateButtonWidth(showPaneCaption);
+        result.buttons.push_back(
+            {ButtonAction::ShowPane, showPaneCaption, {}, {left, y, showPaneWidth, buttonHeight}});
+    }
+
     result.buttons.push_back({ButtonAction::Dismiss,
                               dismissCaption,
                               {},
@@ -481,7 +485,7 @@ void NotifyUserPrompt::startSelectionAt(const MouseEvent& event)
 
 void NotifyUserPrompt::mouseDown(const MouseEvent& event)
 {
-    if (layout.header.contains(event.position))
+    if (isOverPaneLink(event.position))
     {
         onShowPane();
         return;
@@ -555,7 +559,7 @@ void NotifyUserPrompt::mouseMove(const MouseEvent& event)
     updateHoveredLink(event.position);
 
     const auto button = findButtonAt(event.position);
-    const auto overHeader = layout.header.contains(event.position);
+    const auto overHeader = isOverPaneLink(event.position);
 
     if (button == hoveredButton && overHeader == isHeaderHovered)
         return;
@@ -574,17 +578,32 @@ void NotifyUserPrompt::mouseExit(const MouseEvent&)
     repaint();
 }
 
-void NotifyUserPrompt::paintHeader(UI::Graphics& g) const
+bool NotifyUserPrompt::isOverPaneLink(Point position) const
 {
-    const auto& header = layout.header;
-    const auto hintWidth = measureText(showPaneHint, subtitleFont);
+    return text.canShowPane && layout.header.contains(position);
+}
 
-    g.setFont(subtitleFont);
+// Returns the width the hint takes from the title's line: none without a pane to show.
+float NotifyUserPrompt::paintShowPaneHint(UI::Graphics& g, float titleLineHeight) const
+{
+    if (!text.canShowPane)
+        return 0.0f;
+
+    const auto& header = layout.header;
     g.setColour(toColor(isHeaderHovered ? theme.ansi[4] : theme.ansi[8]));
-    const auto titleLineHeight = header.h - g.lineHeight();
     g.drawText(showPaneHint,
                {header.x, header.y, header.w, titleLineHeight},
                UI::Justification::Right);
+    return measureText(showPaneHint, subtitleFont) + buttonGap;
+}
+
+void NotifyUserPrompt::paintHeader(UI::Graphics& g) const
+{
+    const auto& header = layout.header;
+
+    g.setFont(subtitleFont);
+    const auto titleLineHeight = header.h - g.lineHeight();
+    const auto hintWidth = paintShowPaneHint(g, titleLineHeight);
 
     g.setColour(toColor(theme.ansi[8]));
     g.drawText(truncateTextToWidth(text.paneSubtitle, header.w, subtitleFont),
@@ -592,7 +611,7 @@ void NotifyUserPrompt::paintHeader(UI::Graphics& g) const
 
     g.setFont(titleFont);
     g.setColour(toColor(theme.foreground));
-    g.drawText(truncateTextToWidth(text.paneTitle, header.w - hintWidth - buttonGap, titleFont),
+    g.drawText(truncateTextToWidth(text.paneTitle, header.w - hintWidth, titleFont),
                {header.x, header.y, header.w, titleLineHeight});
 
     g.setColour(toColor(theme.selection));

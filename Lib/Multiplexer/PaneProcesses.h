@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -40,4 +41,22 @@ std::vector<TmuxClient> parseTmuxClientList(const std::string& output);
 // Adds to each report the session of every client whose process runs in its pane.
 void addTmuxSessionsOfClients(std::vector<PaneProcessReport>& reports,
                               const std::vector<TmuxClient>& clients);
+
+// One tmux client and when it last had input (seconds since 1970), as
+// `tmux list-clients -F tmuxClientActivityFormat` prints it.
+struct TmuxClientActivity
+{
+    long processId = 0;
+    long lastActivitySeconds = 0;
+};
+
+inline constexpr auto tmuxClientActivityFormat = "#{client_pid} #{client_activity}";
+
+std::vector<TmuxClientActivity> parseTmuxClientActivity(const std::string& output);
+
+// The pane running whichever of clients had input last, so a tmux session
+// attached in two panes names the one the user typed in most recently; the
+// earlier report wins a tie. Empty when no report runs any of the clients.
+std::optional<std::string> findPaneOfMostRecentTmuxClient(const std::vector<TmuxClientActivity>& clients,
+                                                          const std::vector<PaneProcessReport>& reports);
 } // namespace term

@@ -39,6 +39,18 @@ struct LaidOutPrompt
         { opened.push_back(url); };
         prompt.onAnswered = [this](const std::string& answer)
         { answers.push_back(answer); };
+        prompt.onShowPane = [this] { ++showPaneCount; };
+    }
+
+    void clickEverywhere()
+    {
+        const auto bounds = prompt.getLocalBounds();
+
+        for (auto y = 0.f; y < bounds.h; y += searchStep)
+        {
+            for (auto x = 0.f; x < bounds.w; x += searchStep)
+                click({x, y});
+        }
     }
 
     // Every point the pointer can rest on, top to bottom, left to right, that
@@ -90,6 +102,7 @@ struct LaidOutPrompt
     UI::ComponentHost host;
     std::vector<std::string> opened;
     std::vector<std::string> answers;
+    int showPaneCount = 0;
 };
 
 NotifyUserPromptText makeText(const std::string& content)
@@ -192,4 +205,23 @@ auto tCopyShortcutDoesNotAnswer =
     typing.prompt.keyDown(returnKey);
     check(typing.answers == std::vector<std::string> {""},
           "no c was typed into the answer");
+};
+
+auto tShowPaneFromHeaderAndButton =
+    test("NotifyUserPrompt/theHeaderAndTheShowPaneButtonShowAnOpenPane") = []
+{
+    auto laidOut = LaidOutPrompt {makeText("Merge?")};
+    laidOut.clickEverywhere();
+    check(laidOut.showPaneCount > 0);
+};
+
+auto tNoShowPaneWithoutOpenPane =
+    test("NotifyUserPrompt/nothingShowsAPaneThatIsNotOpen") = []
+{
+    auto text = makeText("Merge?");
+    text.canShowPane = false;
+    auto laidOut = LaidOutPrompt {text};
+    laidOut.clickEverywhere();
+    check(laidOut.showPaneCount == 0);
+    check(!laidOut.answers.empty(), "the options still answer");
 };

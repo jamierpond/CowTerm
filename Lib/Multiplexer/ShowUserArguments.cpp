@@ -60,10 +60,10 @@ std::string readShowUserArgument(const std::vector<std::string>& args,
 } // namespace
 
 ParsedShowUserArguments parseShowUserArguments(const std::vector<std::string>& args,
-                                               const std::string& defaultPaneId)
+                                               const DefaultAskingPane& defaultPane)
 {
     auto arguments = ShowUserArguments {};
-    arguments.paneId = defaultPaneId;
+    arguments.paneId = defaultPane.paneId;
 
     for (auto i = std::size_t {0}; i < args.size(); ++i)
     {
@@ -76,7 +76,7 @@ ParsedShowUserArguments parseShowUserArguments(const std::vector<std::string>& a
     if (arguments.pagePath.empty())
         return {std::nullopt, "no page: pass the HTML file to show, ct show-user <file.html>"};
 
-    if (arguments.paneId.empty())
+    if (arguments.paneId.empty() && !defaultPane.isAskingWithoutPaneAllowed)
         return {std::nullopt, "no pane: run it inside a CowTerm pane or pass --pane <id>"};
 
     return {arguments, {}};

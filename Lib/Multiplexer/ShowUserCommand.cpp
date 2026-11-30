@@ -37,9 +37,9 @@ std::optional<std::string> readWholeFile(const std::string& path)
 }
 } // namespace
 
-int runShowUserCommand(const std::vector<std::string>& args, const std::string& defaultPaneId)
+int runShowUserCommand(const std::vector<std::string>& args, const DefaultAskingPane& defaultPane)
 {
-    const auto parsed = parseShowUserArguments(args, defaultPaneId);
+    const auto parsed = parseShowUserArguments(args, defaultPane);
 
     if (!parsed.arguments)
         return failShowUser(parsed.usageError + " (see ct help)");

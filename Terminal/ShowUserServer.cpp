@@ -18,7 +18,7 @@ void ShowUserServer::showPageForRequest(const Asker& asker, const ShowUserReques
         return;
     }
 
-    const auto label = labelAskingPane(describePane(request.paneId), request.paneId, request.title);
+    const auto label = labelAskingPane(describePane(request.paneId), request.paneId, isPaneOpen(request.paneId), request.title);
     const auto page = ShowUserPage {makeAskWindowTitle(label),
                                     request.html,
                                     toColor(themeByName(config.theme).background)};

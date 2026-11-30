@@ -1,5 +1,7 @@
 #pragma once
 
+#include "DefaultAskingPane.h"
+
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -23,9 +25,9 @@ struct ParsedShowUserArguments
     std::string usageError;
 };
 
-// defaultPaneId is $COWTERM_PANE, which --pane overrides.
+// --pane overrides defaultPane.
 ParsedShowUserArguments parseShowUserArguments(const std::vector<std::string>& args,
-                                               const std::string& defaultPaneId);
+                                               const DefaultAskingPane& defaultPane);
 
 // The sentence ct prints when a page is larger than ct show-user sends, or
 // nothing when it fits.

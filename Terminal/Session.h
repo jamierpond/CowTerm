@@ -10,6 +10,7 @@
 #include <emberstore/Emberstore.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -79,6 +80,9 @@ public:
     // Switches to the session holding the pane with this shell id and focuses
     // that pane. False when no open pane has the id.
     bool showPane(const std::string& shellId);
+
+    // Whether an open pane has this shell id, so showPane would find it.
+    bool hasPane(const std::string& shellId) const;
     TermSession& openProject(const std::string& dir);
 
     // Always creates a fresh session (openProject dedupes by directory).
@@ -129,6 +133,14 @@ public:
     void persistNow();
 
 private:
+    struct OpenPane
+    {
+        TermSession& session;
+        TerminalView& pane;
+    };
+
+    std::optional<OpenPane> findOpenPane(const std::string& shellId) const;
+
     TermSession& createSession(const std::string& name,
                                const std::string& projectDir,
                                const std::string& startCwd,

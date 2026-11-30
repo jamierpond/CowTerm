@@ -50,14 +50,18 @@ CowTerm on Linux and the phone show no pages: there the page counts as closed.
 ### Which pane asks
 
 Every CowTerm pane's shell sets `$COWTERM_PANE` to its id, and both commands
-use it, so no flag is needed inside CowTerm. `--pane <id>` overrides it. In a
-pane on a remote machine, `ct` there reaches the CowTerm window showing that
-pane over ssh, so the same commands work.
+use it, so no flag is needed inside CowTerm. `--pane <id>` overrides it. Inside
+tmux, `ct` ignores `$COWTERM_PANE` (tmux hands every session the value from
+whichever pane started its server) and names the CowTerm pane showing its tmux
+session, the one typed in last if several do. When no CowTerm pane shows the
+session, the window still opens, with no Show pane button. In a pane on a
+remote machine, `ct` there reaches the CowTerm window showing that pane over
+ssh, so the same commands work.
 
 ### Exit codes
 
 Both commands exit 0 answered; 1 dismissed or the window closed, with nothing
-printed; 2 usage error, including no pane (no `$COWTERM_PANE` and no `--pane`),
+printed; 2 usage error, including no pane (outside tmux, no `$COWTERM_PANE` and no `--pane`),
 or for `show-user` a page that cannot be read or is over 2 MiB; 4 CowTerm not
 running or gone before an answer. On 4, fall back to AskUserQuestion. Killing
 `ct` (Ctrl-C) closes its window.

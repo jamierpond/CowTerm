@@ -1,5 +1,6 @@
 #pragma once
 
+#include "DefaultAskingPane.h"
 #include "NotifyUserProtocol.h"
 
 #include <optional>
@@ -16,8 +17,8 @@ struct ParsedNotifyUserRequest
     std::string usageError;
 };
 
-// defaultPaneId is $COWTERM_PANE, which --pane overrides.
+// --pane overrides defaultPane.
 ParsedNotifyUserRequest parseNotifyUserArguments(const std::vector<std::string>& args,
-                                                 const std::string& defaultPaneId);
+                                                 const DefaultAskingPane& defaultPane);
 
 } // namespace term::cli

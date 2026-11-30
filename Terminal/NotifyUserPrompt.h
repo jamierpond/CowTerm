@@ -22,12 +22,17 @@ struct NotifyUserPromptText
     std::string content;
     std::vector<std::string> options;
     bool allowsTypedResponse = false;
+
+    // False when no open pane is the one that asked: no Show pane button, and
+    // the header is not a link.
+    bool canShowPane = true;
 };
 
 // The body of a `ct notify-user` window: a header naming the pane (click it to
 // jump there), the message wrapped to the width (drag to select it, Cmd+C or
 // Ctrl+C to copy, click a URL in it to open it), one button per option, an
-// optional single-line answer field, and Show pane / Dismiss.
+// optional single-line answer field, and Show pane (when the pane is open) /
+// Dismiss.
 class NotifyUserPrompt final : public eacp::UI::Component
 {
 public:
@@ -121,7 +126,9 @@ private:
     void startSelectionAt(const eacp::UI::MouseEvent& event);
     void updateHoveredLink(eacp::UI::Point position);
 
+    bool isOverPaneLink(eacp::UI::Point position) const;
     void paintHeader(eacp::UI::Graphics& g) const;
+    float paintShowPaneHint(eacp::UI::Graphics& g, float titleLineHeight) const;
     void paintContent(eacp::UI::Graphics& g) const;
     void paintContentSelection(eacp::UI::Graphics& g, std::size_t lineIndex, float lineTop) const;
     void paintContentText(eacp::UI::Graphics& g, std::size_t lineIndex, float baseline) const;

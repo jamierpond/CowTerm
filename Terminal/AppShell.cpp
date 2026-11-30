@@ -219,6 +219,9 @@ void AppShell::wireNotifications()
             }
         });
 
+    notifyUserServer.isPaneOpen = [this](const std::string& shellId) { return manager.hasPane(shellId); };
+    showUserServer.isPaneOpen = [this](const std::string& shellId) { return manager.hasPane(shellId); };
+
     notifyUserServer.describePane = [this](const std::string& shellId)
     { return describeAskingPane(shellId); };
 

@@ -4,6 +4,7 @@
 #include "Cli.h"
 #include "AgentDocs/AgentDocs.h"
 #include "Multiplexer/CliParsing.h"
+#include "Multiplexer/DefaultAskingPane.h"
 #include "CliPlatform.h"
 #include <PondVersion.h>
 #include "Multiplexer/NotifyUserProtocol.h"
@@ -83,7 +84,8 @@ notify-user: 0 answered, 1 dismissed, 2 usage error, 4 CowTerm not running.
 show-user: 0 answered, 1 window closed, 2 usage error or a page that cannot be
 read or is over 2 MiB, 4 CowTerm not running.
 pane-state: 0 ok, 2 usage error, 4 no session daemon running.
-Their pane defaults to $COWTERM_PANE, which every CowTerm pane sets.
+Their pane defaults to $COWTERM_PANE, which every CowTerm pane sets; inside
+tmux, to the CowTerm pane showing ct's tmux session.
 )";
 
 int fail(const std::string& message)
@@ -98,15 +100,22 @@ int failNotifyUserUsage(const std::string& message)
     return exitNotifyUserUsage;
 }
 
-std::string readPaneFromEnvironment()
+std::string readEnvironmentVariable(const char* name)
 {
-    const auto* pane = std::getenv(proto::paneEnvironmentVariable);
-    return pane != nullptr ? std::string {pane} : std::string {};
+    const auto* value = std::getenv(name);
+    return value != nullptr ? std::string {value} : std::string {};
+}
+
+DefaultAskingPane findDefaultPane()
+{
+    return findDefaultAskingPane({readEnvironmentVariable(proto::paneEnvironmentVariable),
+                                  readEnvironmentVariable("TMUX"),
+                                  readEnvironmentVariable("TMUX_PANE")});
 }
 
 int notifyUser(const std::vector<std::string>& args)
 {
-    const auto parsed = parseNotifyUserArguments(args, readPaneFromEnvironment());
+    const auto parsed = parseNotifyUserArguments(args, findDefaultPane());
 
     if (!parsed.request)
         return failNotifyUserUsage(parsed.usageError);
@@ -159,7 +168,7 @@ int notifyUserCommand(const Arguments& args)
 
 int showUser(const Arguments& args)
 {
-    return runShowUserCommand(dropFirst(args), readPaneFromEnvironment());
+    return runShowUserCommand(dropFirst(args), findDefaultPane());
 }
 
 int printDocs(const Arguments&)
@@ -174,7 +183,7 @@ int bridge(const Arguments&)
 
 int paneState(const Arguments& args)
 {
-    return runPaneStateCommand(dropFirst(args), readPaneFromEnvironment());
+    return runPaneStateCommand(dropFirst(args), findDefaultPane().paneId);
 }
 
 int installRemote(const Arguments& args)

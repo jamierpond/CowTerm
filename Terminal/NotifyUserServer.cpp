@@ -54,9 +54,12 @@ void NotifyUserServer::closePromptFor(const void* identity)
 
 void NotifyUserServer::showPromptForRequest(const Asker& asker, const NotifyUserRequest& request)
 {
-    const auto label = labelAskingPane(describePane(request.paneId), request.paneId, request.title);
+    const auto isAskingPaneOpen = isPaneOpen(request.paneId);
+    const auto label =
+        labelAskingPane(describePane(request.paneId), request.paneId, isAskingPaneOpen, request.title);
 
     auto text = NotifyUserPromptText {};
+    text.canShowPane = isAskingPaneOpen;
     text.paneTitle = label.title;
     text.paneSubtitle = label.subtitle;
     text.content = request.content;

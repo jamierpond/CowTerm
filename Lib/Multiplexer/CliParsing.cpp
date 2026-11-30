@@ -78,10 +78,10 @@ std::string readNotifyUserArgument(const std::vector<std::string>& args,
 } // namespace
 
 ParsedNotifyUserRequest parseNotifyUserArguments(const std::vector<std::string>& args,
-                                                 const std::string& defaultPaneId)
+                                                 const DefaultAskingPane& defaultPane)
 {
     auto request = NotifyUserRequest {};
-    request.paneId = defaultPaneId;
+    request.paneId = defaultPane.paneId;
     auto hasContent = false;
 
     for (auto i = std::size_t {0}; i < args.size(); ++i)
@@ -95,7 +95,7 @@ ParsedNotifyUserRequest parseNotifyUserArguments(const std::vector<std::string>&
     if (!hasContent)
         return {std::nullopt, "--content is required"};
 
-    if (request.paneId.empty())
+    if (request.paneId.empty() && !defaultPane.isAskingWithoutPaneAllowed)
         return {std::nullopt, "no pane: run it inside a CowTerm pane or pass --pane <id>"};
 
     return {request, {}};

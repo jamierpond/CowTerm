@@ -1,5 +1,7 @@
 #pragma once
 
+#include "DefaultAskingPane.h"
+
 #include <string>
 #include <vector>
 
@@ -11,6 +13,6 @@ namespace term::cli
 // Returns ct's exit code: 0 the page answered (its JSON printed on stdout),
 // 1 the window was closed without an answer, 2 a usage error or a page that
 // cannot be read or is too large, 4 CowTerm could not be reached.
-// defaultPaneId is $COWTERM_PANE, which --pane overrides.
-int runShowUserCommand(const std::vector<std::string>& args, const std::string& defaultPaneId);
+// --pane overrides defaultPane.
+int runShowUserCommand(const std::vector<std::string>& args, const DefaultAskingPane& defaultPane);
 } // namespace term::cli

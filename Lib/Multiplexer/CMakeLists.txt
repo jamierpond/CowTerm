@@ -22,6 +22,7 @@ add_library(CowTermMultiplexer STATIC
         DaemonClient.cpp
         DaemonDialer.cpp
         DataDirectories.cpp
+        DefaultAskingPane.cpp
         FileChangeRules.cpp
         HostColours.cpp
         NotifyUserProtocol.cpp
@@ -61,6 +62,13 @@ if (WIN32)
     target_compile_options(CowTermMultiplexer PRIVATE /utf-8)
 else ()
     target_sources(CowTermMultiplexer PRIVATE StandardStreams-Posix.cpp LocalHostName-Posix.cpp)
+endif ()
+
+# Only macOS and Linux run tmux.
+if (UNIX AND NOT IOS)
+    target_sources(CowTermMultiplexer PRIVATE TmuxClientList-Posix.cpp)
+else ()
+    target_sources(CowTermMultiplexer PRIVATE TmuxClientList-Default.cpp)
 endif ()
 
 if (APPLE AND NOT IOS)

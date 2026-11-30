@@ -237,7 +237,13 @@ Several asks at once get a window each, cascaded.
   2 usage error; 4 CowTerm not running or gone before an answer.
 - Killing `ct` (Ctrl-C) closes its window.
 - The pane: every pane's shell has `COWTERM_PANE` set to its id, so no flag is
-  needed inside CowTerm; `--pane` overrides it.
+  needed inside CowTerm; `--pane` overrides it. Inside tmux the variable is
+  whatever the tmux server inherited from the pane that started it, so `ct`
+  runs `tmux list-clients` for its own session and asks the daemon
+  (`pane-processes`) which pane runs one of those clients, picking the client
+  with the latest input. With no such pane the window opens without Show pane
+  (`just check-asking-pane-in-tmux` checks this on a separate instance).
+  A pane id CowTerm has no open pane for gets the same window, saying so.
 
 From Claude Code:
 

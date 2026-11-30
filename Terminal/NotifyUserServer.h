@@ -20,6 +20,8 @@ public:
     explicit NotifyUserServer(const AppConfig& configToUse);
     ~NotifyUserServer();
 
+    std::function<bool(const std::string& paneId)> isPaneOpen = [](const std::string&) { return false; };
+
     std::function<std::optional<AskingPaneLabel>(const std::string& paneId)> describePane =
         [](const std::string&) { return std::nullopt; };
 

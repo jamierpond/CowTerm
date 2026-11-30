@@ -113,22 +113,35 @@ TermSession* SessionManager::find(const std::string& key)
     return nullptr;
 }
 
-bool SessionManager::showPane(const std::string& shellId)
+std::optional<SessionManager::OpenPane> SessionManager::findOpenPane(const std::string& shellId) const
 {
     for (const auto& session: sessions)
     {
         for (auto* pane: session->view.panes())
         {
             if (pane->shellId() == shellId)
-            {
-                switchTo(*session);
-                session->view.focusPane(pane);
-                return true;
-            }
+                return OpenPane {*session, *pane};
         }
     }
 
-    return false;
+    return std::nullopt;
+}
+
+bool SessionManager::hasPane(const std::string& shellId) const
+{
+    return findOpenPane(shellId).has_value();
+}
+
+bool SessionManager::showPane(const std::string& shellId)
+{
+    const auto found = findOpenPane(shellId);
+
+    if (!found)
+        return false;
+
+    switchTo(found->session);
+    found->session.view.focusPane(&found->pane);
+    return true;
 }
 
 std::string SessionManager::uniqueName(const std::string& base) const

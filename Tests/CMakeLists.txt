@@ -129,6 +129,8 @@ nano_add_executable(CowTermPanelTests
             TextLayoutTests.cpp
             TextSelectionTests.cpp
             NotifyUserPromptTests.cpp
+            AskingPaneTests.cpp
+            ../Terminal/AskingPane.cpp
             ../Terminal/OverlayPanel.cpp
             ../Terminal/SearchField.cpp
             ../Terminal/NotifyUserPrompt.cpp
@@ -212,10 +214,12 @@ nano_add_executable(CowTermLeaderKeysTests
 
 target_include_directories(CowTermLeaderKeysTests PRIVATE ../Terminal)
 
-# `ct`'s argument parsing and its recording state file; pure, no OS calls.
+# `ct`'s argument parsing, its recording state file and which pane it names;
+# pure, no OS calls.
 nano_add_executable(CowTermCliTests
         SOURCES
             CliParsingTests.cpp
+            DefaultAskingPaneTests.cpp
             PaneStateArgumentsTests.cpp
             ShowUserArgumentsTests.cpp
         TARGETS CowTerm::Multiplexer)

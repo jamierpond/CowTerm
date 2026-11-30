@@ -5,6 +5,7 @@
 #include "Multiplexer/Bridge.h"
 #include "Multiplexer/CliParsing.h"
 #include "Multiplexer/Config.h"
+#include "Multiplexer/DefaultAskingPane.h"
 #include "Multiplexer/DataDirectories.h"
 #include "Multiplexer/NotifyUserProtocol.h"
 #include "Multiplexer/PaneStateCommand.h"
@@ -100,14 +101,16 @@ std::string readEnvironmentVariable(const char* name)
     return value;
 }
 
-std::string readPaneFromEnvironment()
+term::DefaultAskingPane findDefaultPane()
 {
-    return readEnvironmentVariable(term::proto::paneEnvironmentVariable);
+    return term::findDefaultAskingPane({readEnvironmentVariable(term::proto::paneEnvironmentVariable),
+                                        readEnvironmentVariable("TMUX"),
+                                        readEnvironmentVariable("TMUX_PANE")});
 }
 
 int notifyUser(const Arguments& arguments)
 {
-    const auto parsed = term::cli::parseNotifyUserArguments(arguments, readPaneFromEnvironment());
+    const auto parsed = term::cli::parseNotifyUserArguments(arguments, findDefaultPane());
 
     if (!parsed.request)
     {
@@ -122,12 +125,12 @@ int notifyUser(const Arguments& arguments)
 
 int showUser(const Arguments& arguments)
 {
-    return term::cli::runShowUserCommand(arguments, readPaneFromEnvironment());
+    return term::cli::runShowUserCommand(arguments, findDefaultPane());
 }
 
 int paneState(const Arguments& arguments)
 {
-    return term::cli::runPaneStateCommand(arguments, readPaneFromEnvironment());
+    return term::cli::runPaneStateCommand(arguments, findDefaultPane().paneId);
 }
 
 int installRemote(const Arguments& arguments)
