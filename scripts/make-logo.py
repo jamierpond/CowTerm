@@ -62,7 +62,7 @@ icon_composer_description = {
 }
 
 hide_mask_commands = ["-colorspace", "Gray", "-blur", "0x0.8", "-resize", "300%", "-blur", "0x2", "-threshold", "62%"]
-hide_sample_crop = "360x360+620+380"
+hide_sample_crop = "360x360+668+380"
 hide_sample_pixels = 360
 
 wordmark_font_size = 100

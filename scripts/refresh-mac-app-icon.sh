@@ -13,5 +13,7 @@ user_cache_folder=$(getconf DARWIN_USER_CACHE_DIR)
 touch "$app" "$app/Contents/Info.plist"
 "$lsregister" -f "$app"
 rm -rf "$user_cache_folder/com.apple.dock.iconcache" "$user_cache_folder/com.apple.iconservices"
+# The icon agent keeps drawn icons in memory, so deleting its files alone leaves the old one showing.
+killall iconservicesagent 2>/dev/null || true
 killall Dock
 echo "Refreshed the icon of $app"
