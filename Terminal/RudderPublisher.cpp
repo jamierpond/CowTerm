@@ -169,33 +169,31 @@ void RudderPublisher::push()
 void RudderPublisher::activate(const std::string& contextId, bool raise)
 {
     const auto target = parseRudderContextId(contextId);
-
-    if (!target)
-        return;
+    const auto shown = target.has_value() && showOrOpenTarget(*target, raise);
 
     logUsage("rudder.switch",
-             {{"kind", rudderTargetKindNames.at(target->kind)}, {"raise", raise ? "yes" : "no"}});
+             {{"kind", target ? rudderTargetKindNames.at(target->kind) : "unknown"},
+              {"context", contextId},
+              {"raise", raise ? "yes" : "no"},
+              {"shown", shown ? "yes" : "no"}});
 
-    if (target->kind == RudderTarget::Kind::Place)
-    {
-        openPlace(target->value, raise);
-        return;
-    }
-
-    if (showTarget(*target) && raise)
+    if (shown && raise)
         onBringToFront();
 }
 
 // Rudder never previews a place (it isn't open yet); opening one is Enter's
 // alone. Exactly what choosing it in ctrl+a f does: the session already on
 // that directory, or a new one.
-void RudderPublisher::openPlace(const std::string& directory, bool raise)
+bool RudderPublisher::showOrOpenTarget(const RudderTarget& target, bool raise)
 {
-    if (!raise)
-        return;
+    if (target.kind != RudderTarget::Kind::Place)
+        return showTarget(target);
 
-    manager.openProject(directory);
-    onBringToFront();
+    if (!raise)
+        return false;
+
+    manager.openProject(target.value);
+    return true;
 }
 
 // A pane, or a session from the rows Rudder lists from the ranking materials.
