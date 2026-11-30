@@ -4,6 +4,9 @@
 
 #include <eacp/Core/App/App.h>
 
+#include <algorithm>
+#include <iterator>
+
 namespace term::permissions
 {
 using pond::permissions::Info;
@@ -20,10 +23,11 @@ const std::vector<Info>& getCowTermGrants()
          true},
         {Kind::fullDiskAccess,
          "Full Disk Access",
-         "Shells reading protected data: ~/Library/Mail, Safari, Messages.",
+         "Shells reading protected data: 1Password's op, ~/Library/Mail, Safari.",
          "Full Disk Access",
          true,
-         false},
+         false,
+         true},
         {Kind::automation,
          "Automation",
          "osascript / Apple Events to other apps; macOS asks per target app.",
@@ -68,16 +72,50 @@ pond::PermissionsPanelSettings makePermissionsPanelSettings(const AppConfig& con
              toColor(theme.ansi[8])}};
 }
 
-std::vector<std::string> describeMissingFullDiskAccess()
+std::vector<Kind> getRequiredGrantKinds()
 {
-    return {"CowTerm is locked: macOS refuses Full Disk Access to the daemon that runs your shells,",
-            "so commands in them cannot read protected files (1Password's op, Mail, Safari data).",
-            "macOS ties the grant to one exact CowTerm build, so installing a new build loses it.",
-            "To fix it: System Settings > Privacy & Security > Full Disk Access, select CowTerm, press -,",
-            "then drag CowTerm in again from the Full Disk Access row below and turn it on.",
-            "CowTerm unlocks within a second of the grant working. Your shells keep running meanwhile.",
-            "Still locked with the Full Disk Access row green? Another copy of CowTerm started the daemon:",
-            "tray > Kill everything & quit, then open CowTerm again. That ends every shell."};
+    auto kinds = std::vector<Kind> {};
+
+    for (const auto& grant: getCowTermGrants())
+    {
+        if (grant.required)
+            kinds.push_back(grant.kind);
+    }
+
+    return kinds;
+}
+
+namespace
+{
+std::vector<std::string> describeFix(const Info& grant)
+{
+    if (!grant.dragToList)
+        return {"  Fix: press Grant on its row below."};
+
+    return {"  Fix: System Settings > Privacy & Security > " + grant.listName + ": select CowTerm, press -,",
+            "  then drag CowTerm in again from its row below and turn it on."};
+}
+} // namespace
+
+std::vector<std::string> describeMissingRequiredGrants(const std::set<Kind>& missing)
+{
+    auto lines = std::vector<std::string> {"CowTerm is locked: your shells lack a grant CowTerm cannot work without."};
+
+    for (const auto& grant: getCowTermGrants())
+    {
+        if (!missing.contains(grant.kind))
+            continue;
+
+        lines.push_back(grant.name + " is missing. Without it: " + grant.why);
+        std::ranges::copy(describeFix(grant), std::back_inserter(lines));
+    }
+
+    lines.insert(lines.end(),
+                 {"macOS ties each grant to one exact CowTerm build, so installing a new build loses it.",
+                  "CowTerm unlocks within a second of the grant working. Your shells keep running meanwhile.",
+                  "Still locked with the row green? Another copy of CowTerm started the daemon:",
+                  "tray > Kill everything & quit, then open CowTerm again. That ends every shell."});
+    return lines;
 }
 
 void relaunchCowTerm()

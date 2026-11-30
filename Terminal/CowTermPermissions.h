@@ -4,6 +4,7 @@
 
 #include <PermissionsPanel/PermissionsPanel.h>
 
+#include <set>
 #include <string>
 #include <vector>
 
@@ -19,8 +20,11 @@ const std::vector<pond::permissions::Info>& getCowTermGrants();
 // CowTerm > Permissions…: CowTerm's grants in its configured font and theme.
 pond::PermissionsPanelSettings makePermissionsPanelSettings(const AppConfig& config);
 
-// The panel's notice while the shells cannot read files behind Full Disk Access.
-std::vector<std::string> describeMissingFullDiskAccess();
+// The kinds of every grant CowTerm refuses use without.
+std::vector<pond::permissions::Kind> getRequiredGrantKinds();
+
+// The panel's notice while required grants are missing: each one, then its fix.
+std::vector<std::string> describeMissingRequiredGrants(const std::set<pond::permissions::Kind>& missing);
 
 // Quits (the daemon keeps every shell) and opens CowTerm again.
 void relaunchCowTerm();

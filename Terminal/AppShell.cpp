@@ -45,7 +45,7 @@ AppShell::AppShell()
     wireOverlays();
     wireClaudePanel();
     wireNotifications();
-    wireProtectedDataGate();
+    wireRequiredGrantsGate();
 }
 
 void AppShell::wireSessionManager()
@@ -132,32 +132,42 @@ void AppShell::wireOverlays()
 
 }
 
-ProtectedDataGate::Links AppShell::makeLocalDaemonLinks()
+RequiredGrantsGate::Links AppShell::makeRequiredGrantsLinks()
 {
+    using pond::permissions::Kind;
+
     return {[]
             {
                 auto* daemon = DaemonClient::get();
                 return daemon != nullptr ? daemon->getDaemonProtocolVersion() : std::nullopt;
             },
             [](const std::string& message) { sendToDaemonOf({}, message); },
-            &checkProtectedDataAccess};
+            [](Kind kind)
+            {
+                if (kind == Kind::fullDiskAccess)
+                    return checkProtectedDataAccess() != ProtectedDataAccess::refused;
+
+                return pond::permissions::platform::check(kind) == pond::permissions::Status::granted;
+            }};
 }
 
-void AppShell::wireProtectedDataGate()
+void AppShell::wireRequiredGrantsGate()
 {
-    protectedDataGate.onLockChanged = [this](bool isLocked)
-    {
-        if (isLocked)
-            lockForMissingFullDiskAccess();
-        else
-            unlockAfterFullDiskAccessReturned();
-    };
+    requiredGrantsGate.onMissingGrantsChanged = [this] { updateLockForMissingGrants(); };
 }
 
-void AppShell::lockForMissingFullDiskAccess()
+void AppShell::updateLockForMissingGrants()
 {
-    logUsage("permissions.locked", {{"missing", "full-disk-access"}});
-    permissions.setBlockingNotice(permissions::describeMissingFullDiskAccess());
+    if (requiredGrantsGate.isLocked())
+        lockForMissingGrants();
+    else
+        unlockAfterGrantsReturned();
+}
+
+void AppShell::lockForMissingGrants()
+{
+    logUsage("permissions.locked", {{"missing-grants", std::to_string(requiredGrantsGate.getMissingGrants().size())}});
+    permissions.setBlockingNotice(permissions::describeMissingRequiredGrants(requiredGrantsGate.getMissingGrants()));
 
     if (!permissions.isShown())
         permissions.show();
@@ -165,9 +175,9 @@ void AppShell::lockForMissingFullDiskAccess()
     raiseOverlay();
 }
 
-void AppShell::unlockAfterFullDiskAccessReturned()
+void AppShell::unlockAfterGrantsReturned()
 {
-    logUsage("permissions.unlocked", {{"returned", "full-disk-access"}});
+    logUsage("permissions.unlocked");
     permissions.setBlockingNotice({});
     permissions.close();
     raiseOverlay();
@@ -302,7 +312,7 @@ void AppShell::start(LaunchOverlay overlayToOpen)
     startWatchingWhatIsViewed();
 
     if constexpr (Platform::isMac())
-        protectedDataGate.start();
+        requiredGrantsGate.start();
 
     if (overlayToOpen == LaunchOverlay::ClaudeSessions)
         showClaudeSessions();
@@ -335,7 +345,7 @@ void AppShell::takeDaemonMessage(const std::string& host, const std::string& ver
     if (verb == activityVerb)
         takeUnreadReport(host, body);
     else if (verb == protectedDataAccessVerb && host.empty())
-        protectedDataGate.takeDaemonAnswer(body);
+        requiredGrantsGate.takeDaemonAnswer(body);
     else if (verb == OutdatedPhoneNag::clientsVerb)
         outdatedPhoneNag.takeConnectedClients(host, body);
     else
@@ -617,7 +627,7 @@ void AppShell::focusAttachedPane()
 // Re-raise whichever overlay is open above a freshly attached terminal view.
 void AppShell::raiseOverlay()
 {
-    if (protectedDataGate.isLocked())
+    if (requiredGrantsGate.isLocked())
     {
         showOverlay(permissions);
         return;
@@ -784,7 +794,7 @@ bool AppShell::doesKeyTogglePopup(const std::string& characters) const
 
 bool AppShell::popupKey(const KeyEvent& event)
 {
-    if (protectedDataGate.isLocked())
+    if (requiredGrantsGate.isLocked())
     {
         raiseOverlay();
         return true;
@@ -811,7 +821,7 @@ bool AppShell::popupKey(const KeyEvent& event)
 
 bool AppShell::interceptKey(const KeyEvent& event)
 {
-    if (protectedDataGate.isLocked())
+    if (requiredGrantsGate.isLocked())
     {
         raiseOverlay();
         return true;

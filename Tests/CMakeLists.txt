@@ -419,15 +419,16 @@ target_compile_definitions(CowTermDaemonUnreadTests
         PRIVATE COWTERM_DAEMON_PATH="$<TARGET_FILE:CowTermDaemon>")
 add_dependencies(CowTermDaemonUnreadTests CowTermDaemon)
 
-# Whether the shells may read files behind Full Disk Access: the check, the
-# daemon's answer over IPC, and the app's gate that locks the panes without it.
+# Whether the shells may read files behind Full Disk Access: the check and the
+# daemon's answer over IPC; and the app's gate that locks the panes while a
+# grant CowTerm cannot work without is missing.
 nano_add_executable(CowTermProtectedDataAccessTests
         SOURCES
             ProtectedDataAccessTests.cpp
-            ProtectedDataGateTests.cpp
+            RequiredGrantsGateTests.cpp
             DaemonProtectedDataAccessTests.cpp
-            ../Terminal/ProtectedDataGate.cpp
-        TARGETS CowTerm::Multiplexer eacp-network)
+            ../Terminal/RequiredGrantsGate.cpp
+        TARGETS CowTerm::Multiplexer eacp-network PermissionsPanel)
 
 if (NOT WIN32)
     target_sources(CowTermProtectedDataAccessTests PRIVATE ProtectedDataAccessTests-Posix.cpp)

@@ -11,7 +11,7 @@
 #include "PasteConfirmation.h"
 #include "ClaudePanel.h"
 #include "Palette.h"
-#include "ProtectedDataGate.h"
+#include "RequiredGrantsGate.h"
 #include "CowTermPermissions.h"
 #include "GitHubPages.h"
 #include "Popup.h"
@@ -160,10 +160,11 @@ private:
     void rudderChanged();
     void showPaneAndBringToFront(const std::string& shellId);
     std::optional<AskingPaneLabel> describeAskingPane(const std::string& shellId) const;
-    void wireProtectedDataGate();
-    void lockForMissingFullDiskAccess();
-    void unlockAfterFullDiskAccessReturned();
-    static ProtectedDataGate::Links makeLocalDaemonLinks();
+    void wireRequiredGrantsGate();
+    void updateLockForMissingGrants();
+    void lockForMissingGrants();
+    void unlockAfterGrantsReturned();
+    static RequiredGrantsGate::Links makeRequiredGrantsLinks();
     void ringBackForNotifyUser(const NotifyUserRequest& request,
                                const std::string& title) const;
 
@@ -194,8 +195,8 @@ private:
     std::map<const TermSession*, std::unique_ptr<Popup>> popupsBySession;
     pond::PermissionsPanel permissions {permissions::makePermissionsPanelSettings(config)};
 
-    // Locks the panes while the shells cannot read files behind Full Disk Access.
-    ProtectedDataGate protectedDataGate {makeLocalDaemonLinks()};
+    // Locks the panes while a grant CowTerm cannot work without is missing.
+    RequiredGrantsGate requiredGrantsGate {permissions::getRequiredGrantKinds(), makeRequiredGrantsLinks()};
     eacp::UI::ComponentHost overlayHost;
     WindowChrome windowChrome {config, thisMachineColours};
     eacp::UI::ComponentHost windowChromeHost;
