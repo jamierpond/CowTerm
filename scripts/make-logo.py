@@ -155,10 +155,19 @@ def draw_outlined_glyphs(glyph_font, placed_glyphs, size):
     return outline + f'<g fill="{ink}">{paths}</g>'
 
 
+def calculate_mark_ink_centre(layout):
+    # The middle of the drawn shapes, not of the character cells: the bracket and the
+    # closing parenthesis sit off-centre in their cells, which pushed the face left.
+    first_character, last_character = mark_characters[0], mark_characters[-1]
+    ink_left = layout["starts"][0] + layout["shapes"][first_character]["ink_left"]
+    ink_right = layout["starts"][-1] + layout["shapes"][last_character]["ink_right"]
+    return (ink_left + ink_right) / 2
+
+
 def draw_outlined_mark_centred_on(glyph_font, centre_x, centre_y, size):
     layout = calculate_mark_layout(glyph_font)
     baseline = centre_y - layout["shapes"]["("]["ink_centre_below_baseline"] * size
-    left = centre_x - layout["width"] * size / 2
+    left = centre_x - calculate_mark_ink_centre(layout) * size
     return draw_outlined_glyphs(glyph_font, place_mark_glyphs(glyph_font, left, baseline, size), size)
 
 
