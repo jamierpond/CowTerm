@@ -31,6 +31,7 @@ add_library(CowTermMultiplexer STATIC
         PaneViewing.cpp
         PaneSizeOwner.cpp
         PhoneBuildStamp.cpp
+        ProtectedDataAccess.cpp
         ClaudeHookReport.cpp
         PaneStateCommand.cpp
         ProjectScan.cpp
@@ -60,6 +61,12 @@ if (WIN32)
     target_compile_options(CowTermMultiplexer PRIVATE /utf-8)
 else ()
     target_sources(CowTermMultiplexer PRIVATE StandardStreams-Posix.cpp LocalHostName-Posix.cpp)
+endif ()
+
+if (APPLE AND NOT IOS)
+    target_sources(CowTermMultiplexer PRIVATE ProtectedDataAccess-macOS.cpp)
+else ()
+    target_sources(CowTermMultiplexer PRIVATE ProtectedDataAccess-Default.cpp)
 endif ()
 
 # emberstore watches files with FSEvents, which iOS does not have, so it does

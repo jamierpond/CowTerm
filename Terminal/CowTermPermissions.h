@@ -4,6 +4,7 @@
 
 #include <PermissionsPanel/PermissionsPanel.h>
 
+#include <string>
 #include <vector>
 
 // The macOS privacy grants (TCC) CowTerm asks for. A terminal needs them less
@@ -17,6 +18,9 @@ const std::vector<pond::permissions::Info>& getCowTermGrants();
 
 // CowTerm > Permissions…: CowTerm's grants in its configured font and theme.
 pond::PermissionsPanelSettings makePermissionsPanelSettings(const AppConfig& config);
+
+// The panel's notice while the shells cannot read files behind Full Disk Access.
+std::vector<std::string> describeMissingFullDiskAccess();
 
 // Quits (the daemon keeps every shell) and opens CowTerm again.
 void relaunchCowTerm();

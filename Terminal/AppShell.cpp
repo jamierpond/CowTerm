@@ -45,6 +45,7 @@ AppShell::AppShell()
     wireOverlays();
     wireClaudePanel();
     wireNotifications();
+    wireProtectedDataGate();
 }
 
 void AppShell::wireSessionManager()
@@ -129,6 +130,47 @@ void AppShell::wireOverlays()
     permissions.onClosed = [this] { hideOverlayAndRefocus(); };
     permissions.onRelaunch = [] { permissions::relaunchCowTerm(); };
 
+}
+
+ProtectedDataGate::Links AppShell::makeLocalDaemonLinks()
+{
+    return {[]
+            {
+                auto* daemon = DaemonClient::get();
+                return daemon != nullptr ? daemon->getDaemonProtocolVersion() : std::nullopt;
+            },
+            [](const std::string& message) { sendToDaemonOf({}, message); },
+            &checkProtectedDataAccess};
+}
+
+void AppShell::wireProtectedDataGate()
+{
+    protectedDataGate.onLockChanged = [this](bool isLocked)
+    {
+        if (isLocked)
+            lockForMissingFullDiskAccess();
+        else
+            unlockAfterFullDiskAccessReturned();
+    };
+}
+
+void AppShell::lockForMissingFullDiskAccess()
+{
+    logUsage("permissions.locked", {{"missing", "full-disk-access"}});
+    permissions.setBlockingNotice(permissions::describeMissingFullDiskAccess());
+
+    if (!permissions.isShown())
+        permissions.show();
+
+    raiseOverlay();
+}
+
+void AppShell::unlockAfterFullDiskAccessReturned()
+{
+    logUsage("permissions.unlocked", {{"returned", "full-disk-access"}});
+    permissions.setBlockingNotice({});
+    permissions.close();
+    raiseOverlay();
 }
 
 void AppShell::wireClaudePanel()
@@ -259,6 +301,9 @@ void AppShell::start(LaunchOverlay overlayToOpen)
     manager.restoreOrCreateInitial();
     startWatchingWhatIsViewed();
 
+    if constexpr (Platform::isMac())
+        protectedDataGate.start();
+
     if (overlayToOpen == LaunchOverlay::ClaudeSessions)
         showClaudeSessions();
     else if (overlayToOpen == LaunchOverlay::ClaudeChatOfActivePane)
@@ -289,6 +334,8 @@ void AppShell::takeDaemonMessage(const std::string& host, const std::string& ver
 {
     if (verb == activityVerb)
         takeUnreadReport(host, body);
+    else if (verb == protectedDataAccessVerb && host.empty())
+        protectedDataGate.takeDaemonAnswer(body);
     else if (verb == OutdatedPhoneNag::clientsVerb)
         outdatedPhoneNag.takeConnectedClients(host, body);
     else
@@ -570,6 +617,12 @@ void AppShell::focusAttachedPane()
 // Re-raise whichever overlay is open above a freshly attached terminal view.
 void AppShell::raiseOverlay()
 {
+    if (protectedDataGate.isLocked())
+    {
+        showOverlay(permissions);
+        return;
+    }
+
     if (palette.isShown())
         showOverlay(palette);
     else if (permissions.isShown())
@@ -731,6 +784,12 @@ bool AppShell::doesKeyTogglePopup(const std::string& characters) const
 
 bool AppShell::popupKey(const KeyEvent& event)
 {
+    if (protectedDataGate.isLocked())
+    {
+        raiseOverlay();
+        return true;
+    }
+
     if (!popupPrefixArmed)
     {
         popupPrefixArmed = isLeaderPrefixKey(event);
@@ -752,6 +811,12 @@ bool AppShell::popupKey(const KeyEvent& event)
 
 bool AppShell::interceptKey(const KeyEvent& event)
 {
+    if (protectedDataGate.isLocked())
+    {
+        raiseOverlay();
+        return true;
+    }
+
     noteUserInput();
 
     if (prefixArmed)

@@ -29,6 +29,7 @@ add_executable(${COWTERM_EXECUTABLE_TARGET}
         PaletteUsageStore.cpp
         PasteConfirmation.cpp
         CowTermPermissions.cpp
+        ProtectedDataGate.cpp
         Popup.cpp
         RudderContexts.cpp
         RudderPublisher.cpp

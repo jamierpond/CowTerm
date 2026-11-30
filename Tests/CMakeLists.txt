@@ -419,6 +419,25 @@ target_compile_definitions(CowTermDaemonUnreadTests
         PRIVATE COWTERM_DAEMON_PATH="$<TARGET_FILE:CowTermDaemon>")
 add_dependencies(CowTermDaemonUnreadTests CowTermDaemon)
 
+# Whether the shells may read files behind Full Disk Access: the check, the
+# daemon's answer over IPC, and the app's gate that locks the panes without it.
+nano_add_executable(CowTermProtectedDataAccessTests
+        SOURCES
+            ProtectedDataAccessTests.cpp
+            ProtectedDataGateTests.cpp
+            DaemonProtectedDataAccessTests.cpp
+            ../Terminal/ProtectedDataGate.cpp
+        TARGETS CowTerm::Multiplexer eacp-network)
+
+if (NOT WIN32)
+    target_sources(CowTermProtectedDataAccessTests PRIVATE ProtectedDataAccessTests-Posix.cpp)
+endif ()
+
+target_include_directories(CowTermProtectedDataAccessTests PRIVATE ../Terminal)
+target_compile_definitions(CowTermProtectedDataAccessTests
+        PRIVATE COWTERM_DAEMON_PATH="$<TARGET_FILE:CowTermDaemon>")
+add_dependencies(CowTermProtectedDataAccessTests CowTermDaemon)
+
 # The daemon's pane-processes answer over IPC, for matching a Claude session
 # to its pane. The pane runs a POSIX shell command, so not on Windows.
 if (NOT WIN32)

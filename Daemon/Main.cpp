@@ -11,6 +11,7 @@
 #include "Multiplexer/LocalHostName.h"
 #include "Multiplexer/PaneSizeOwner.h"
 #include "Multiplexer/PhoneBuildStamp.h"
+#include "Multiplexer/ProtectedDataAccess.h"
 #include "Multiplexer/Protocol.h"
 #include "PaneProcessCollection.h"
 #include "Signals.h"
@@ -243,6 +244,7 @@ struct Daemon
             MessageHandler {"layout", 1, &Daemon::handleLayout},
             MessageHandler {"layouts", 0, &Daemon::handleLayouts},
             MessageHandler {"quit-server", 0, &Daemon::handleQuitServer},
+            MessageHandler {term::protectedDataAccessVerb, 0, &Daemon::handleProtectedDataAccess},
         };
 
         const auto found = std::ranges::find(handlers, message.verb, &MessageHandler::verb);
@@ -271,6 +273,13 @@ struct Daemon
 
         sender.send(term::proto::make(
             "daemon-hello", {std::to_string(term::proto::daemonProtocolVersion)}));
+    }
+
+    // Checked here and not in the app: macOS judges the shells by this process.
+    void handleProtectedDataAccess(IPC::Messenger& sender, const term::proto::Message&)
+    {
+        const auto access = term::formatProtectedDataAccess(term::checkProtectedDataAccess());
+        sender.send(term::proto::make(term::protectedDataAccessVerb, {access}));
     }
 
     // spawn <id> <cols> <rows> [session], payload the working directory.

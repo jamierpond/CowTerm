@@ -33,7 +33,7 @@ inline std::string appServerName()
 // What the daemon answers to "hello". Bumped when the daemon's messages
 // change, so a newer `ct bridge` restarts an older daemon (its panes come back
 // through the saved-state restore) instead of talking past it.
-inline constexpr auto daemonProtocolVersion = 5;
+inline constexpr auto daemonProtocolVersion = 6;
 
 // The first version whose clients say who they are in "hello" and claim pane
 // sizes; a client that says nothing is treated as the version before it.

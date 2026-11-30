@@ -68,6 +68,18 @@ pond::PermissionsPanelSettings makePermissionsPanelSettings(const AppConfig& con
              toColor(theme.ansi[8])}};
 }
 
+std::vector<std::string> describeMissingFullDiskAccess()
+{
+    return {"CowTerm is locked: macOS refuses Full Disk Access to the daemon that runs your shells,",
+            "so commands in them cannot read protected files (1Password's op, Mail, Safari data).",
+            "macOS ties the grant to one exact CowTerm build, so installing a new build loses it.",
+            "To fix it: System Settings > Privacy & Security > Full Disk Access, select CowTerm, press -,",
+            "then drag CowTerm in again from the Full Disk Access row below and turn it on.",
+            "CowTerm unlocks within a second of the grant working. Your shells keep running meanwhile.",
+            "Still locked with the Full Disk Access row green? Another copy of CowTerm started the daemon:",
+            "tray > Kill everything & quit, then open CowTerm again. That ends every shell."};
+}
+
 void relaunchCowTerm()
 {
     if (!pond::permissions::platform::startRelaunchAfterExit("cowterm-relaunch"))

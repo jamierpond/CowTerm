@@ -11,6 +11,7 @@
 #include "PasteConfirmation.h"
 #include "ClaudePanel.h"
 #include "Palette.h"
+#include "ProtectedDataGate.h"
 #include "CowTermPermissions.h"
 #include "GitHubPages.h"
 #include "Popup.h"
@@ -159,6 +160,10 @@ private:
     void rudderChanged();
     void showPaneAndBringToFront(const std::string& shellId);
     std::optional<AskingPaneLabel> describeAskingPane(const std::string& shellId) const;
+    void wireProtectedDataGate();
+    void lockForMissingFullDiskAccess();
+    void unlockAfterFullDiskAccessReturned();
+    static ProtectedDataGate::Links makeLocalDaemonLinks();
     void ringBackForNotifyUser(const NotifyUserRequest& request,
                                const std::string& title) const;
 
@@ -188,6 +193,9 @@ private:
     // away from and shown again when it comes back.
     std::map<const TermSession*, std::unique_ptr<Popup>> popupsBySession;
     pond::PermissionsPanel permissions {permissions::makePermissionsPanelSettings(config)};
+
+    // Locks the panes while the shells cannot read files behind Full Disk Access.
+    ProtectedDataGate protectedDataGate {makeLocalDaemonLinks()};
     eacp::UI::ComponentHost overlayHost;
     WindowChrome windowChrome {config, thisMachineColours};
     eacp::UI::ComponentHost windowChromeHost;

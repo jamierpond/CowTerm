@@ -65,6 +65,11 @@ test-notify-user-text: configure
 test-notify-user-text-on-host host *options:
     scripts/test-recipe-on-host.sh {{host}} test-notify-user-text {{options}}
 
+[doc("Build and run the tests of the Full Disk Access check, the daemon's answer to it and the gate that locks the panes without it")]
+test-protected-data-access: configure
+    {{deps}} cmake --build {{build_dir}} --target CowTermProtectedDataAccessTests
+    {{deps}} ctest --test-dir {{build_dir}} --output-on-failure -R "ProtectedDataAccess|ProtectedDataGate|DaemonProtectedDataAccess"
+
 [doc("Build and run the tests of the phone's build stamp: the hello that carries it, the daemon listing its clients, and when the Mac notifies")]
 test-phone-build-stamp: configure
     {{deps}} cmake --build {{build_dir}} --target CowTermPaneSizeOwnerTests CowTermDaemonPhoneProtocolTests
