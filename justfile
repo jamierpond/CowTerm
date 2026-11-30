@@ -11,6 +11,11 @@ build_dir  := "build"
 generator  := "Ninja"
 build_type := "Release"
 
+# The certificate `just install` signs CowTerm.app with on macOS, so its privacy
+# grants survive installs. Jamie's personal one; override with
+# COWTERM_SIGNING_IDENTITY, or set it empty to leave the app ad-hoc signed.
+mac_signing_identity := env("COWTERM_SIGNING_IDENTITY", "Apple Development: Jamie Pond (QU2A8WQL89)")
+
 # A Linux build needs the Wayland, text and libcurl development packages that
 # eacp looks for with pkg-config, plus a compiler and ninja. scripts/with-linux-deps.sh
 # uses the system's own if they are installed and otherwise borrows them from the
@@ -64,6 +69,11 @@ test-notify-user-text: configure
 # Run just test-notify-user-text on another machine (Linux, macOS or Windows over git-bash) against this working tree; --remove deletes its folder there
 test-notify-user-text-on-host host *options:
     scripts/test-recipe-on-host.sh {{host}} test-notify-user-text {{options}}
+
+[doc("Sign a CowTerm.app as `just install` does, e.g. a scratch copy to compare signatures")]
+[macos]
+sign-mac-app app:
+    scripts/sign-mac-app.sh "{{app}}" "{{mac_signing_identity}}"
 
 [doc("Build and run the tests of the Full Disk Access check, the daemon's answer to it and the gate that locks the panes while a required grant is missing")]
 test-protected-data-access: configure
@@ -134,6 +144,7 @@ install-without-coverage: build
     mkdir -p "$HOME/.local/bin" "$HOME/.local/libexec/cowterm"
     rm -rf "$HOME/.local/libexec/cowterm/CowTerm.app"
     cp -R "{{build_dir}}/Terminal/CowTerm.app" "$HOME/.local/libexec/cowterm/CowTerm.app"
+    scripts/sign-mac-app.sh "$HOME/.local/libexec/cowterm/CowTerm.app" "{{mac_signing_identity}}"
     ln -sf "$HOME/.local/libexec/cowterm/CowTerm.app/Contents/MacOS/CowTerm" "$HOME/.local/bin/ct"
     @echo "Installed CowTerm.app to ~/.local/libexec/cowterm (ct -> ~/.local/bin/ct)"
 

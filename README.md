@@ -53,12 +53,19 @@ branch or tag points now and rewrites `lockstep.lock`; commit the result.
 
 ### macOS privacy permissions
 
-CowTerm is not certificate-signed. macOS remembers Accessibility
-and other privacy grants against the responsible app's signature
-(for a terminal that's CowTerm, for every command it runs), and each rebuild is
-a new ad-hoc identity, so those grants re-prompt after a rebuild. `just run`
-resets Accessibility before launching for that reason, so the prompt is real
-rather than a stale switch in System Settings.
+macOS remembers Accessibility, Full Disk Access and the other privacy grants
+against the responsible app's signature (for a terminal that's CowTerm, for
+every command it runs). A build is ad-hoc signed, and an ad-hoc signature names
+that exact build, so a development build's grants re-prompt after each rebuild.
+`just run` resets Accessibility before launching for that reason, so the prompt
+is real rather than a stale switch in System Settings.
+
+`just install` signs the installed CowTerm.app with one certificate
+(`scripts/sign-mac-app.sh`; the justfile's `mac_signing_identity`, or
+`COWTERM_SIGNING_IDENTITY`), so its designated requirement names the
+certificate and the bundle id rather than the build, and its grants survive the
+next install. Without that certificate it installs ad-hoc signed, as before,
+and says so. Signing adds under half a second and needs no network.
 
 Purpose strings in
 CowTerm's plist let macOS explain camera, microphone, system-audio, automation
@@ -75,6 +82,14 @@ Grant shows macOS's prompt where there is one, else opens the exact System
 Settings pane; for lists that take an app, drag CowTerm's icon from the panel
 into them. It checks once a second only while open. After a reset its Relaunch
 button quits normally (the daemon keeps every shell) and reopens CowTerm.
+
+Full Disk Access is required: while the shells lack it, CowTerm locks its
+panes (keys to them are dropped, so nothing can be typed and no pane opened)
+and keeps this panel open with a notice naming the missing grant and its fix,
+and unlocks within a second of the grant working. The daemon answers for Full
+Disk Access, because macOS judges the shells by the daemon that holds them; a
+daemon too old to answer leaves it to the window. A grant is required when its
+entry in `getCowTermGrants()` sets `required`.
 
 Reset all permissions… (or `CowTerm --reset-permissions [service]` from any
 shell) runs `tccutil reset All` for CowTerm's bundle id. Notifications aren't
