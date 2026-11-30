@@ -224,12 +224,12 @@ app in front it also posts a notification; clicking that jumps to the pane too.
 ```
 ct notify-user --content "xyz done, requires your input"
 ct notify-user --content "foo bar" --options "this one" "that one"
-ct notify-user --content "foo bar" --options "ship it" "hold" --allow-type-response
 ct notify-user --pane <pane-id> --content "..."
 ct notify-user --title "tamber-web · fix-auth" --content "..."
 ```
 
-With no `--options` and no `--allow-type-response` the window has a single OK.
+Every window has a box to type an answer in, whatever options it offers; Return
+sends what was typed. With no `--options` the window has a single OK.
 Several asks at once get a window each, cascaded.
 
 - stdout: the chosen option, or the typed answer, on one line.

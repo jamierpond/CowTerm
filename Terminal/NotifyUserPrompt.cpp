@@ -107,7 +107,7 @@ NotifyUserPrompt::NotifyUserPrompt(const AppConfig& configToUse,
 
 std::vector<std::string> NotifyUserPrompt::answerChoices() const
 {
-    if (text.options.empty() && !text.allowsTypedResponse)
+    if (text.options.empty())
         return {okCaption};
 
     return text.options;
@@ -354,7 +354,7 @@ bool NotifyUserPrompt::keyDown(const KeyEvent& event)
 
 void NotifyUserPrompt::answerWithReturnKey()
 {
-    if (text.allowsTypedResponse)
+    if (!typedResponse.empty())
         onAnswered(typedResponse);
     else if (answerChoices().size() == 1)
         onAnswered(answerChoices().front());

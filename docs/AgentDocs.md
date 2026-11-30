@@ -12,12 +12,13 @@ question in the transcript.
 answer=$(ct notify-user --title "tamber-web · fix-auth" \
   --content "Tests pass. Merge?" --options "merge" "wait")
 ct notify-user --content "Keep the modal or go inline?" \
-  --options "modal" "inline" --allow-type-response
+  --options "modal" "inline"
 ```
 
 It blocks until the user answers and prints the chosen option, or the typed
-text, on one line. Give `--options` when the answer is a choice; add
-`--allow-type-response` when it might not be. With neither, the window has a
+text, on one line. Every window has a box to type an answer in, so the user is
+never held to your options: expect free text back and act on it. Give
+`--options` when the answer is likely a choice; without it the window has a
 single OK. The flag is `--content`, not `--context`. Without `--title` the
 window's heading is the pane's name; with it, the title is the heading and the
 pane's name goes under it. When CowTerm is not the app in front it also posts a

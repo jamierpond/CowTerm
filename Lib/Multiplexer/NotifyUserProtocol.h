@@ -13,7 +13,6 @@ struct NotifyUserRequest
     std::string title;
     std::string content;
     std::vector<std::string> options;
-    bool allowsTypedResponse = false;
 };
 
 std::string encodeNotifyUserRequest(const NotifyUserRequest& request);

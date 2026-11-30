@@ -64,7 +64,7 @@ void NotifyUserServer::showPromptForRequest(const Asker& asker, const NotifyUser
     text.paneSubtitle = label.subtitle;
     text.content = request.content;
     text.options = request.options;
-    text.allowsTypedResponse = request.allowsTypedResponse;
+    text.allowsTypedResponse = true;
 
     auto& prompt = prompts.open(asker, std::make_unique<OpenPrompt>(config, std::move(text)));
 

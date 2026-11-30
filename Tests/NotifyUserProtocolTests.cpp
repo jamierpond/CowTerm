@@ -13,7 +13,6 @@ auto tRequestRoundTrips = test("NotifyUserProtocol/requestRoundTrips") = []
     request.title = "tamber-web · fix-auth";
     request.content = "first line\nsecond line with spaces";
     request.options = {"ship it", "hold", ""};
-    request.allowsTypedResponse = true;
 
     const auto decoded = decodeNotifyUserRequest(encodeNotifyUserRequest(request));
 
@@ -22,7 +21,6 @@ auto tRequestRoundTrips = test("NotifyUserProtocol/requestRoundTrips") = []
     check(decoded->title == request.title);
     check(decoded->content == request.content, "multi-line content survives");
     check(decoded->options == request.options, "options keep order and empties");
-    check(decoded->allowsTypedResponse);
 };
 
 auto tRequestWithNothingOptional = test("NotifyUserProtocol/requestWithNothingOptional") = []
@@ -36,7 +34,6 @@ auto tRequestWithNothingOptional = test("NotifyUserProtocol/requestWithNothingOp
     check(decoded.has_value());
     check(decoded->title.empty());
     check(decoded->options.empty());
-    check(!decoded->allowsTypedResponse);
 };
 
 auto tRejectsOtherMessages = test("NotifyUserProtocol/rejectsOtherMessages") = []

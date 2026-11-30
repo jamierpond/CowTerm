@@ -203,8 +203,26 @@ auto tCopyShortcutDoesNotAnswer =
 
     typing.prompt.keyDown(makeCopyShortcut());
     typing.prompt.keyDown(returnKey);
-    check(typing.answers == std::vector<std::string> {""},
-          "no c was typed into the answer");
+    check(typing.answers == std::vector<std::string> {"OK"},
+          "no c was typed into the answer, so Return sends the only choice");
+};
+
+auto tReturnSendsWhatWasTyped = test("NotifyUserPrompt/returnSendsTheTypedAnswerOverTheChoices") = []
+{
+    auto text = makeText("pick one");
+    text.allowsTypedResponse = true;
+    auto laidOut = LaidOutPrompt {text};
+    auto returnKey = UI::KeyEvent {};
+    returnKey.keyCode = returnKeyCode;
+
+    laidOut.prompt.keyDown(returnKey);
+    check(laidOut.answers.empty(), "nothing typed and two choices: Return picks neither");
+
+    auto typedLetter = UI::KeyEvent {};
+    typedLetter.characters = "n";
+    laidOut.prompt.keyDown(typedLetter);
+    laidOut.prompt.keyDown(returnKey);
+    check(laidOut.answers == std::vector<std::string> {"n"});
 };
 
 auto tShowPaneFromHeaderAndButton =

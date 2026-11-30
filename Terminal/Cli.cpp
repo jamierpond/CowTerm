@@ -45,7 +45,7 @@ constexpr int exitNotifyUserUsage = 2;
 constexpr auto usage = R"(usage: ct <command>
 
   notify-user --content <text> [--options <a> <b> ...]
-              [--allow-type-response] [--title <text>] [--pane <id>]
+              [--title <text>] [--pane <id>]
                                   ask the user in a window over everything;
                                   prints the chosen option or typed answer
   show-user <file.html> [--title <text>] [--pane <id>]

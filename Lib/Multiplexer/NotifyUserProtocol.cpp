@@ -7,15 +7,16 @@ namespace term
 namespace
 {
 constexpr auto requestVerb = std::string_view {"notify-user"};
+// Every window has an answer field now. The field stays in the message, saying
+// yes, so an app older than this ct shows one too.
 constexpr auto typedResponseAllowed = std::string_view {"1"};
-constexpr auto typedResponseRefused = std::string_view {"0"};
 
 // Every field comes from argv, which cannot hold a NUL, so NUL separates them.
 constexpr auto fieldSeparator = '\0';
 
 constexpr auto paneIdField = std::size_t {0};
 constexpr auto titleField = std::size_t {1};
-constexpr auto allowsTypedResponseField = std::size_t {2};
+// Field 2 is the answer-field flag above, which nothing reads any more.
 constexpr auto contentField = std::size_t {3};
 constexpr auto firstOptionField = std::size_t {4};
 } // namespace
@@ -26,8 +27,7 @@ std::string encodeNotifyUserRequest(const NotifyUserRequest& request)
     payload += fieldSeparator;
     payload += request.title;
     payload += fieldSeparator;
-    payload += request.allowsTypedResponse ? typedResponseAllowed
-                                           : typedResponseRefused;
+    payload += typedResponseAllowed;
     payload += fieldSeparator;
     payload += request.content;
 
@@ -57,7 +57,6 @@ std::optional<NotifyUserRequest> decodeNotifyUserRequest(const std::string& mess
     auto request = NotifyUserRequest {};
     request.paneId = fields[paneIdField];
     request.title = fields[titleField];
-    request.allowsTypedResponse = fields[allowsTypedResponseField] == typedResponseAllowed;
     request.content = fields[contentField];
 
     for (auto index = firstOptionField; index < fields.size(); ++index)

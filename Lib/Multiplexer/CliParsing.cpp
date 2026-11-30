@@ -54,11 +54,9 @@ std::string readNotifyUserArgument(const std::vector<std::string>& args,
 {
     const auto& arg = args[index];
 
+    // Every window has an answer field; the flag is still accepted so scripts written before that keep working.
     if (arg == "--allow-type-response")
-    {
-        request.allowsTypedResponse = true;
         return {};
-    }
 
     if (arg == "--options")
         return readNotifyUserOptions(args, index, request);

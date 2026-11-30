@@ -15,7 +15,6 @@ auto notifyUserReadsEveryFlag = test("CliParsing/notifyUserReadsEveryFlag") = []
     check(parsed.request.has_value());
     check(parsed.request->content == "Merge?");
     check(parsed.request->options == std::vector<std::string> {"merge", "wait"});
-    check(parsed.request->allowsTypedResponse);
     check(parsed.request->title == "T");
     check(parsed.request->paneId == "p2");
 };

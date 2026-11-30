@@ -243,8 +243,7 @@ server:
   the app still shows everything.
 
 **Answering from the lock screen:** a `nu-request`'s options become
-`UNNotificationAction` buttons, plus a text field when `--allow-type-response`
-is set. Tapping one wakes the app in the background for about 30 seconds,
+`UNNotificationAction` buttons, plus a text field. Tapping one wakes the app in the background for about 30 seconds,
 long enough to dial ssh and send `nu-reply`. Use
 `.authenticationRequired` actions, so a locked phone has to be unlocked first.
 

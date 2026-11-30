@@ -37,7 +37,7 @@ constexpr auto usage = R"(usage: ct <command>    (headless: no CowTerm window on
   bridge                  relay this machine's session daemon over
                           stdin/stdout (CowTerm runs it through ssh)
   notify-user --content <text> [--options <a> <b> ...]
-              [--allow-type-response] [--title <text>] [--pane <id>]
+              [--title <text>] [--pane <id>]
                           ask the user in CowTerm, on the machine whose
                           window shows this pane (through ct bridge)
   show-user <file.html> [--title <text>] [--pane <id>]
