@@ -1,20 +1,16 @@
 #!/bin/sh
 # Writes the iPhone app's icons, in every size iOS asks an iPhone app for,
-# from the Mac app's cow (Terminal/Icon.svg): the same artwork on the
-# terminal's own background colour, because iOS wants opaque squares and
-# rounds the corners itself. Icon.svg carries the cow as a 1024-pixel PNG, so
-# each size is that bitmap scaled down, never up.
+# from the logo's full-bleed square icon (Art/Logo/CowTermIcon-square.svg,
+# made by `just logo`): iOS wants opaque squares and rounds the corners
+# itself. Each size is drawn from the vector file, not scaled from a bitmap.
 #
 #   scripts/make-ios-app-icon.sh
 set -eu
 cd "$(dirname "$0")/.."
-terminal_background="#1a1b26"
 icon_set="iOS/Resources/Assets.xcassets/AppIcon.appiconset"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-
-# The PNG inside Icon.svg's data URI, so the SVG stays the one source.
-sed -n 's/.*xlink:href="data:image\/png;base64,\([^"]*\)".*/\1/p' Terminal/Icon.svg | base64 -d > "$work/cow.png"
+square_icon="Art/Logo/CowTermIcon-square.svg"
 
 # point size, scale, idiom: the iPhone home screen, Spotlight, Settings and
 # notifications at 2x and 3x, and the App Store's 1024.
@@ -31,8 +27,8 @@ sizes="20 2 iphone
 echo "$sizes" | while read -r points scale idiom; do
     pixels=$((points * scale))
     file="AppIcon-${points}@${scale}x.png"
-    magick "$work/cow.png" -background "$terminal_background" -alpha remove -alpha off \
-        -filter Lanczos -resize "${pixels}x${pixels}" -strip "$icon_set/$file"
+    rsvg-convert --width "$pixels" --height "$pixels" "$square_icon" \
+        | magick - -alpha off -strip "PNG24:$icon_set/$file"
     printf '    {"filename": "%s", "idiom": "%s", "scale": "%sx", "size": "%sx%s"},\n' \
         "$file" "$idiom" "$scale" "$points" "$points"
 done > "$work/images"

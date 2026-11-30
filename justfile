@@ -193,6 +193,11 @@ install: coverage-build
 [windows]
 install: install-without-coverage
 
+# Make the Dock and Finder show the installed CowTerm.app's new icon, not the one macOS cached; restarts the Dock
+[macos]
+refresh-mac-app-icon:
+    scripts/refresh-mac-app-icon.sh
+
 [doc('Build and install ct + cowtermd (headless) on a remote host over ssh, for remote sessions')]
 install-remote host:
     scripts/install-remote.sh "{{host}}"
@@ -430,7 +435,7 @@ check-update-keeps-shells destination folder:
 ios-device-log phone="pond" which="":
     scripts/read-ios-device-log.sh "{{phone}}" {{which}}
 
-# Write the iPhone app's icons, every size iOS asks for, from the Mac app's Terminal/Icon.svg
+# Write the iPhone app's icons, every size iOS asks for, from Art/Logo/CowTermIcon-square.svg
 ios-app-icon:
     scripts/make-ios-app-icon.sh
 
@@ -565,6 +570,7 @@ coverage-check-on-host host: coverage-configure
 coverage-check-across-builds: coverage-configure
     {{deps}} {{coverage_scripts}}/check-line-coverage-across-builds.sh --coverage-arguments "$COWTERM_COVERAGE_SETTINGS" --instance-variable COWTERM_INSTANCE --target CowTermCli --program Remote/ct --source Remote/CtMain.cpp --function printVersion --marker '"second build"' --substitution 's/int printVersion\(const Arguments&\)\n\{\n/int printVersion(const Arguments& arguments)\n{\n    if (arguments.size() > 1)\n        std::puts("second build");\n/' --first-run version --second-run help -- -DCOWTERM_HEADLESS=ON {{coverage_cmake_arguments}}
 
-# Remake the logo in Art/Logo (icon SVG and PNG, light and dark wordmarks) from the font and the cowhide photo
+# Remake the logo in Art/Logo, the Mac app icon in Terminal/Icon.*, and the iPhone app icons, from the font and the cowhide photo
 logo:
     nix shell nixpkgs#potrace -c scripts/make-logo.py
+    scripts/make-ios-app-icon.sh

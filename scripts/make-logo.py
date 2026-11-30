@@ -6,8 +6,9 @@
 """Writes CowTerm's logo files into Art/Logo from JetBrains Mono Bold and the
 cowhide photo there: the icon (the mark on a white squircle of hide) as SVG
 and as a 1024-pixel PNG, and the one-line wordmark for light and dark
-backgrounds. The layout is ported from Prototypes/logo-options.html.
-Needs ImageMagick, potrace and rsvg-convert on PATH; `just logo` supplies
+backgrounds, plus a full-bleed square icon for the iPhone app, and the Mac
+app's icon as Terminal/Icon.svg and Terminal/Icon.png. The layout is ported
+from Prototypes/logo-options.html. Needs ImageMagick, potrace and rsvg-convert on PATH; `just logo` supplies
 potrace through nix.
 
     scripts/make-logo.py
@@ -25,6 +26,7 @@ from fontTools.ttLib import TTFont
 repository = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 font_path = os.path.join(repository, "Terminal/Resources/JetBrainsMono-Bold.ttf")
 logo_folder = os.path.join(repository, "Art/Logo")
+app_icon_folder = os.path.join(repository, "Terminal")
 hide_photo_path = os.path.join(logo_folder, "cowhide-rug.jpg")
 
 ink = "#151515"
@@ -40,6 +42,9 @@ icon_box_size = 100
 squircle_path = "M50 0C86 0 100 14 100 50S86 100 50 100 0 86 0 50 14 0 50 0Z"
 icon_mark_font_size = 33
 icon_png_pixels = 1024
+# The Mac app icon keeps the old Icon.png's shape: an 800-pixel squircle centred on a 1024-pixel canvas.
+mac_icon_canvas_pixels = 1024
+mac_icon_squircle_pixels = 800
 
 hide_mask_commands = ["-colorspace", "Gray", "-blur", "0x0.8", "-resize", "300%", "-blur", "0x2", "-threshold", "62%"]
 hide_sample_crop = "360x360+620+380"
@@ -171,6 +176,12 @@ def draw_squircle_icon(art):
             f'<g clip-path="url(#squircle)">{art}</g>')
 
 
+def draw_mac_app_icon(art):
+    margin = (mac_icon_canvas_pixels - mac_icon_squircle_pixels) / 2
+    scale = mac_icon_squircle_pixels / icon_box_size
+    return f'<g transform="translate({format_number(margin)} {format_number(margin)}) scale({format_number(scale)})">{draw_squircle_icon(art)}</g>'
+
+
 def wrap_svg(content, view_box, title):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view_box}">'
             f'<title>{title}</title>{content}</svg>\n')
@@ -232,6 +243,12 @@ def main():
     icon_svg_path = os.path.join(logo_folder, "CowTermIcon.svg")
     write_text(icon_svg_path, wrap_svg(draw_squircle_icon(art), icon_view_box, "CowTerm"))
     write_png_from_svg(icon_svg_path, os.path.join(logo_folder, "CowTermIcon.png"), icon_png_pixels)
+    # iOS wants an opaque square and rounds the corners itself, so there the hide fills the whole square.
+    write_text(os.path.join(logo_folder, "CowTermIcon-square.svg"), wrap_svg(art, icon_view_box, "CowTerm"))
+    mac_icon_view_box = f"0 0 {mac_icon_canvas_pixels} {mac_icon_canvas_pixels}"
+    mac_icon_svg_path = os.path.join(app_icon_folder, "Icon.svg")
+    write_text(mac_icon_svg_path, wrap_svg(draw_mac_app_icon(art), mac_icon_view_box, "CowTerm"))
+    write_png_from_svg(mac_icon_svg_path, os.path.join(app_icon_folder, "Icon.png"), mac_icon_canvas_pixels)
     write_text(os.path.join(logo_folder, "CowTermWordmark-light.svg"), draw_line_wordmark(glyph_font, ink))
     write_text(os.path.join(logo_folder, "CowTermWordmark-dark.svg"), draw_line_wordmark(glyph_font, white))
 
