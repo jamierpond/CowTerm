@@ -155,6 +155,9 @@ set(CMAKE_COMPILE_WARNING_AS_ERROR ON)
 # MSVC flags getenv and fopen as deprecated (C4996), which -WX turns into errors.
 if (MSVC)
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+    # C4458 fires when a local is named like a private member of a base class we
+    # cannot reach, such as eacp Component's bounds, host and cursor.
+    add_compile_options(/wd4458)
 endif ()
 
 # Local persistence (MRU stamps, session restore, the daemon's saved panes).
