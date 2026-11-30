@@ -60,7 +60,15 @@ that exact build, so a development build's grants re-prompt after each rebuild.
 `just run` resets Accessibility before launching for that reason, so the prompt
 is real rather than a stale switch in System Settings.
 
-`just install` signs the installed CowTerm.app with one certificate
+`just install` (`scripts/install-mac-app.sh`) takes a lock so two installs
+never cross, refuses a checkout mid-rebase or one that moved during the build,
+configures and builds once, then signs and checks a staged copy (valid
+signature, the expected identity, `--version` naming the commit) and swaps it
+into place in one rename. It never stops the daemon, so every shell keeps
+running, and prints the commit it installed and whether the tree was dirty.
+`just test-install-mac-app` tests it against a scratch prefix.
+
+It signs the installed CowTerm.app with one certificate
 (`scripts/sign-mac-app.sh`; the justfile's `mac_signing_identity`, or
 `COWTERM_SIGNING_IDENTITY`), so its designated requirement names the
 certificate and the bundle id rather than the build, and its grants survive the

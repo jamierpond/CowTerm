@@ -13,20 +13,31 @@ daemon_identifier="audio.pond.cowterm.daemon"
 
 unsigned_consequence="so macOS will drop its Full Disk Access on the next install."
 
+sign_bundle() {
+    codesign --force --timestamp=none --sign "$1" --identifier "$daemon_identifier" \
+        "$app/Contents/MacOS/CowTermDaemon" \
+        && codesign --force --timestamp=none --sign "$1" "$app"
+}
+
+# The linker's own ad-hoc signature does not seal the bundle, which fails
+# `codesign --verify`; an ad-hoc signature from codesign does.
+sign_ad_hoc() {
+    echo "CowTerm.app is ad-hoc signed ($1), $unsigned_consequence"
+    sign_bundle - 2> /dev/null
+}
+
 if [ -z "$identity" ]; then
-    echo "CowTerm.app is ad-hoc signed (no signing identity given), $unsigned_consequence"
+    sign_ad_hoc "no signing identity given"
     exit 0
 fi
 
 if ! security find-identity -v -p codesigning | grep -qF "$identity"; then
-    echo "CowTerm.app is ad-hoc signed (no '$identity' signing identity in this Mac's keychains), $unsigned_consequence"
+    sign_ad_hoc "no '$identity' signing identity in this Mac's keychains"
     exit 0
 fi
 
-if codesign --force --timestamp=none --sign "$identity" --identifier "$daemon_identifier" \
-        "$app/Contents/MacOS/CowTermDaemon" \
-    && codesign --force --timestamp=none --sign "$identity" "$app"; then
+if sign_bundle "$identity" 2> /dev/null; then
     echo "Signed CowTerm.app as $identity"
 else
-    echo "Signing CowTerm.app as $identity failed, so it stays ad-hoc signed, $unsigned_consequence"
+    sign_ad_hoc "signing as $identity failed"
 fi

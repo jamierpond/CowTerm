@@ -16,6 +16,9 @@ build_type := "Release"
 # COWTERM_SIGNING_IDENTITY, or set it empty to leave the app ad-hoc signed.
 mac_signing_identity := env("COWTERM_SIGNING_IDENTITY", "Apple Development: Jamie Pond (QU2A8WQL89)")
 
+# Where `just install` puts CowTerm.app on macOS.
+mac_install_prefix := home_directory() / ".local/libexec/cowterm"
+
 # A Linux build needs the Wayland, text and libcurl development packages that
 # eacp looks for with pkg-config, plus a compiler and ninja. scripts/with-linux-deps.sh
 # uses the system's own if they are installed and otherwise borrows them from the
@@ -140,13 +143,8 @@ run: build
 # for, and a batch file makes it.
 [doc('Build, then install the normal app, without line coverage, to the usual place for this OS')]
 [macos]
-install-without-coverage: build
-    mkdir -p "$HOME/.local/bin" "$HOME/.local/libexec/cowterm"
-    rm -rf "$HOME/.local/libexec/cowterm/CowTerm.app"
-    cp -R "{{build_dir}}/Terminal/CowTerm.app" "$HOME/.local/libexec/cowterm/CowTerm.app"
-    scripts/sign-mac-app.sh "$HOME/.local/libexec/cowterm/CowTerm.app" "{{mac_signing_identity}}"
-    ln -sf "$HOME/.local/libexec/cowterm/CowTerm.app/Contents/MacOS/CowTerm" "$HOME/.local/bin/ct"
-    @echo "Installed CowTerm.app to ~/.local/libexec/cowterm (ct -> ~/.local/bin/ct)"
+install-without-coverage:
+    scripts/install-mac-app.sh "{{mac_install_prefix}}" "$HOME/.local/bin" "{{mac_signing_identity}}" "{{build_dir}}/Terminal/CowTerm.app" just build_dir={{build_dir}} build
 
 [doc('Build, then install the normal app, without line coverage, to the usual place for this OS')]
 [windows]
@@ -199,11 +197,31 @@ install-without-coverage: build
 # section below), so a normal day's use is counted. Clang builds it, so on
 # Windows `install` stays the normal build.
 [doc('For now the line-coverage build: build it and install it, keeping the old and new programs for coverage-report')]
-[unix]
+[linux]
 install: coverage-build
     {{line_coverage}} $COWTERM_COVERAGE_SETTINGS keep
     just build_dir={{coverage_build_dir}} install-without-coverage
     {{line_coverage}} $COWTERM_COVERAGE_SETTINGS keep
+
+# One install at a time, configured and built once, swapped in whole; see
+# scripts/install-mac-app.sh. The daemon and every shell keep running.
+[doc('For now the line-coverage build: build it and install it, keeping the old and new programs for coverage-report')]
+[macos]
+install:
+    scripts/install-mac-app.sh "{{mac_install_prefix}}" "$HOME/.local/bin" "{{mac_signing_identity}}" "{{coverage_build_dir}}/Terminal/CowTerm.app" just _build-coverage-app-for-install
+    {{line_coverage}} $COWTERM_COVERAGE_SETTINGS keep
+
+# Run by install-mac-app.sh under its lock: configure and build once, then keep the installed programs for coverage-report.
+[private]
+[macos]
+_build-coverage-app-for-install: coverage-configure
+    cmake --build {{coverage_build_dir}} --target CowTermApp
+    {{line_coverage}} $COWTERM_COVERAGE_SETTINGS keep
+
+[doc('Install a built CowTerm.app the way just install does, into a scratch prefix, and check the lock, the swap and the checks')]
+[macos]
+test-install-mac-app: build
+    scripts/test-install-mac-app.sh "{{build_dir}}/Terminal/CowTerm.app" "{{mac_signing_identity}}"
 
 [doc('Build, then install the app to the usual place for this OS')]
 [windows]
