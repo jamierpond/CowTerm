@@ -126,6 +126,8 @@ struct PushingDaemon
     static std::filesystem::path writeConfig(const std::string& instance, const FakeRelay& relay)
     {
         const auto path = getInstanceConfigPath(instance);
+        // A fresh CI runner has no ~/.config, and without it the daemon never learns the relay's address.
+        std::filesystem::create_directories(path.parent_path());
         auto file = std::ofstream {path};
         file << R"({"pushRelay":")" << relay.getAddress() << R"(","hostName":")" << hostName
              << R"("})";
