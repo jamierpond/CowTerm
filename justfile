@@ -564,3 +564,7 @@ coverage-check-on-host host: coverage-configure
 [doc("Build ct twice, the second with printVersion changed, and show coverage-report counts a function run only under the first build as run")]
 coverage-check-across-builds: coverage-configure
     {{deps}} {{coverage_scripts}}/check-line-coverage-across-builds.sh --coverage-arguments "$COWTERM_COVERAGE_SETTINGS" --instance-variable COWTERM_INSTANCE --target CowTermCli --program Remote/ct --source Remote/CtMain.cpp --function printVersion --marker '"second build"' --substitution 's/int printVersion\(const Arguments&\)\n\{\n/int printVersion(const Arguments& arguments)\n{\n    if (arguments.size() > 1)\n        std::puts("second build");\n/' --first-run version --second-run help -- -DCOWTERM_HEADLESS=ON {{coverage_cmake_arguments}}
+
+# Remake the logo in Art/Logo (icon SVG and PNG, light and dark wordmarks) from the font and the cowhide photo
+logo:
+    nix shell nixpkgs#potrace -c scripts/make-logo.py

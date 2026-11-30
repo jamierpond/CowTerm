@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Art/Logo/CowTermWordmark-dark.svg">
+    <img src="Art/Logo/CowTermWordmark-light.svg" alt="]=(:) CowTerm" width="420">
+  </picture>
+</p>
+
 > This is a vibe-coded app for my personal productivity, it is not intended for other people or to represent great engineering work. Use at your own risk!
 
 <div align="center">
