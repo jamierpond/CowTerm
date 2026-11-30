@@ -64,6 +64,8 @@ icon_composer_description = {
 hide_mask_commands = ["-colorspace", "Gray", "-blur", "0x0.8", "-resize", "300%", "-blur", "0x2", "-threshold", "62%"]
 hide_sample_crop = "360x360+668+380"
 hide_sample_pixels = 360
+# Patches and holes smaller than this many pixels of the sample are left out: they read as flecks of dirt at Dock size.
+smallest_hide_patch_area_in_pixels = 400
 
 wordmark_font_size = 100
 wordmark_gap_in_ems = 0.5
@@ -179,7 +181,8 @@ def trace_hide_sample(work_folder):
     bitmap_path = os.path.join(work_folder, "hide-sample.pbm")
     traced_path = os.path.join(work_folder, "hide-sample.svg")
     run(["magick", hide_photo_path, *hide_mask_commands, "-crop", hide_sample_crop, "+repage", bitmap_path])
-    run(["potrace", "--svg", "--flat", "--output", traced_path, bitmap_path])
+    run(["potrace", "--svg", "--flat", "--turdsize", str(smallest_hide_patch_area_in_pixels),
+         "--output", traced_path, bitmap_path])
     with open(traced_path) as traced_file:
         traced = traced_file.read()
     transform = re.search(r'<g transform="([^"]*)"', traced).group(1)
