@@ -125,6 +125,30 @@ pond_write_line_coverage(${COWTERM_EXECUTABLE_TARGET} APP_NAME CowTerm INSTANCE_
 eacp_set_app_icon(${COWTERM_EXECUTABLE_TARGET}
         IMAGE "${CMAKE_CURRENT_SOURCE_DIR}/Icon.png")
 
+# macOS 26 and later put an app's .icns on a grey plate unless it is the
+# system's exact shape; an Icon Composer icon, compiled into Assets.car and
+# named by CFBundleIconName, is drawn edge to edge. The .icns above stays for
+# older macOS.
+if (APPLE AND NOT IOS)
+    set(app_icon "${CMAKE_CURRENT_SOURCE_DIR}/AppIcon.icon")
+    set(compiled_app_icon_folder "${CMAKE_CURRENT_BINARY_DIR}/AppIconCatalog")
+    set(compiled_app_icon "${compiled_app_icon_folder}/Assets.car")
+    add_custom_command(
+            OUTPUT "${compiled_app_icon}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${compiled_app_icon_folder}"
+            COMMAND xcrun actool --compile "${compiled_app_icon_folder}" --platform macosx
+                    --minimum-deployment-target ${CMAKE_OSX_DEPLOYMENT_TARGET} --app-icon AppIcon
+                    --output-partial-info-plist "${compiled_app_icon_folder}/partial-info.plist"
+                    "${app_icon}"
+            DEPENDS "${app_icon}/icon.json" "${app_icon}/Assets/CowTermIcon.svg"
+            VERBATIM)
+    target_sources(${COWTERM_EXECUTABLE_TARGET} PRIVATE "${compiled_app_icon}")
+    set_source_files_properties("${compiled_app_icon}" PROPERTIES
+            GENERATED TRUE
+            MACOSX_PACKAGE_LOCATION Resources)
+    eacp_add_plist_entries(${COWTERM_EXECUTABLE_TARGET} CFBundleIconName AppIcon)
+endif ()
+
 # Crash reports in pond/CowTerm/Crashes/CowTerm, which just crash-reports lists.
 # Crashout has a handler on macOS and Windows only; on Linux the calls do nothing.
 pond_enable_crash_reports(${COWTERM_EXECUTABLE_TARGET})

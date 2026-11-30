@@ -7,12 +7,14 @@
 cowhide photo there: the icon (the mark on a white squircle of hide) as SVG
 and as a 1024-pixel PNG, and the one-line wordmark for light and dark
 backgrounds, plus a full-bleed square icon for the iPhone app, and the Mac
-app's icon as Terminal/Icon.svg and Terminal/Icon.png. The layout is ported
+app's icons: Terminal/AppIcon.icon, the Icon Composer icon macOS 26 and later
+show, and Terminal/Icon.svg and Terminal/Icon.png for everything else. The layout is ported
 from Prototypes/logo-options.html. Needs ImageMagick, potrace and rsvg-convert on PATH; `just logo` supplies
 potrace through nix.
 
     scripts/make-logo.py
 """
+import json
 import os
 import re
 import subprocess
@@ -42,9 +44,22 @@ icon_box_size = 100
 squircle_path = "M50 0C86 0 100 14 100 50S86 100 50 100 0 86 0 50 14 0 50 0Z"
 icon_mark_font_size = 33
 icon_png_pixels = 1024
-# The Mac app icon keeps the old Icon.png's shape: an 800-pixel squircle centred on a 1024-pixel canvas.
+# Terminal/Icon.png, for Linux, Windows and macOS before 26, keeps the old icon's 800-pixel squircle on a 1024 canvas.
 mac_icon_canvas_pixels = 1024
 mac_icon_squircle_pixels = 800
+# macOS 26 and later draw an Icon Composer icon in the system's own shape; anything else goes on a grey plate.
+icon_composer_canvas_pixels = 1024
+icon_composer_layer_name = "CowTermIcon"
+icon_composer_description = {
+    "fill": {"solid": "srgb:1.00000,1.00000,1.00000,1.00000"},
+    "groups": [{
+        "layers": [{"image-name": f"{icon_composer_layer_name}.svg", "name": icon_composer_layer_name}],
+        "shadow": {"kind": "none", "opacity": 0},
+        "specular": False,
+        "translucency": {"enabled": False, "value": 0},
+    }],
+    "supported-platforms": {"squares": ["macOS"]},
+}
 
 hide_mask_commands = ["-colorspace", "Gray", "-blur", "0x0.8", "-resize", "300%", "-blur", "0x2", "-threshold", "62%"]
 hide_sample_crop = "360x360+620+380"
@@ -182,6 +197,17 @@ def draw_mac_app_icon(art):
     return f'<g transform="translate({format_number(margin)} {format_number(margin)}) scale({format_number(scale)})">{draw_squircle_icon(art)}</g>'
 
 
+def write_icon_composer_icon(art):
+    icon_folder = os.path.join(app_icon_folder, "AppIcon.icon")
+    os.makedirs(os.path.join(icon_folder, "Assets"), exist_ok=True)
+    scale = format_number(icon_composer_canvas_pixels / icon_box_size)
+    canvas = icon_composer_canvas_pixels
+    layer = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{canvas}" height="{canvas}" viewBox="0 0 {canvas} {canvas}">'
+             f'<g transform="scale({scale})">{art}</g></svg>\n')
+    write_text(os.path.join(icon_folder, "Assets", f"{icon_composer_layer_name}.svg"), layer)
+    write_text(os.path.join(icon_folder, "icon.json"), json.dumps(icon_composer_description, indent=2) + "\n")
+
+
 def wrap_svg(content, view_box, title):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view_box}">'
             f'<title>{title}</title>{content}</svg>\n')
@@ -249,6 +275,7 @@ def main():
     mac_icon_svg_path = os.path.join(app_icon_folder, "Icon.svg")
     write_text(mac_icon_svg_path, wrap_svg(draw_mac_app_icon(art), mac_icon_view_box, "CowTerm"))
     write_png_from_svg(mac_icon_svg_path, os.path.join(app_icon_folder, "Icon.png"), mac_icon_canvas_pixels)
+    write_icon_composer_icon(art)
     write_text(os.path.join(logo_folder, "CowTermWordmark-light.svg"), draw_line_wordmark(glyph_font, ink))
     write_text(os.path.join(logo_folder, "CowTermWordmark-dark.svg"), draw_line_wordmark(glyph_font, white))
 

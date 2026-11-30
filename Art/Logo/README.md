@@ -16,6 +16,12 @@ Every file here except the photo and this README is generated. To remake them:
 
     just logo
 
-which runs `scripts/make-logo.py`. It needs `uv`, `nix` (for potrace),
+which runs `scripts/make-logo.py`. It also writes the app icons:
+`Terminal/AppIcon.icon`, an Icon Composer icon the build compiles into the Mac
+app, because macOS 26 and later put any other icon on a grey plate;
+`Terminal/Icon.svg` and `Terminal/Icon.png` for Linux, Windows and older
+macOS; and the iPhone icons, drawn from `CowTermIcon-square.svg`.
+`just render-mac-app-icon` writes the icon macOS draws for the installed app
+to a PNG, so a plate shows up there. It needs `uv`, `nix` (for potrace),
 ImageMagick and `rsvg-convert`. The layout numbers come from the design
 prototype, `Prototypes/logo-options.html`.

@@ -198,6 +198,11 @@ install: install-without-coverage
 refresh-mac-app-icon:
     scripts/refresh-mac-app-icon.sh
 
+# Write the icon macOS draws for the installed CowTerm.app (as the Dock shows it, plate and all) to a PNG
+[macos]
+render-mac-app-icon output="mac-app-icon.png" app=(env("HOME") / ".local/libexec/cowterm/CowTerm.app"):
+    scripts/render-mac-app-icon.swift "{{app}}" "{{output}}"
+
 [doc('Build and install ct + cowtermd (headless) on a remote host over ssh, for remote sessions')]
 install-remote host:
     scripts/install-remote.sh "{{host}}"
