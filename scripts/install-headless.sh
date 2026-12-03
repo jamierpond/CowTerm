@@ -83,6 +83,26 @@ install_executable "$build_directory/Daemon/CowTermDaemon" "$install_directory/c
 install_executable "$build_directory/Remote/ct" "$install_directory/ct"
 ln -sf "$install_directory/cowtermd" "$bin_directory/cowtermd"
 
+# A compiler from nix links ct and cowtermd against libraries in /nix/store.
+# When the nix profile later moves to newer ones, a nix garbage collection
+# deletes the old ones and neither binary can start. A garbage collection
+# root per store path keeps them.
+keep_nix_libraries_from_garbage_collection() {
+    roots_directory="$install_directory/nix-roots"
+    rm -rf "$roots_directory"
+    mkdir -p "$roots_directory"
+    ldd "$install_directory/ct" "$install_directory/cowtermd" \
+        | grep -o '/[^ ]*' | xargs -r realpath 2>/dev/null \
+        | grep -o '^/nix/store/[^/]*' | sort -u \
+        | while read -r store_path; do
+            nix-store --add-root "$roots_directory/$(basename "$store_path")" --realise "$store_path" >/dev/null
+        done
+}
+
+if [ "$(uname -s)" = "Linux" ] && command -v nix-store >/dev/null 2>&1; then
+    keep_nix_libraries_from_garbage_collection
+fi
+
 existing_ct="$(readlink "$bin_directory/ct" 2>/dev/null || true)"
 case "$existing_ct" in
     *CowTerm.app*|*libexec/cowterm/*)
