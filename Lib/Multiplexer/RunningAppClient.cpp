@@ -8,7 +8,6 @@
 
 #include <cstdio>
 #include <memory>
-#include <optional>
 
 namespace term
 {
@@ -23,28 +22,24 @@ constexpr int exitAnswered = 0;
 constexpr int exitClosedWithoutAnswer = 1;
 constexpr int exitAppUnreachable = 4;
 
-int printAnswerAndGetExitCode(const std::optional<UserReply>& reply,
-                              const std::string& unreachableMessage)
+int printAnswerAndGetExitCode(const UserReply& reply)
 {
-    if (!reply)
-    {
-        std::fprintf(stderr, "%s\n", unreachableMessage.c_str());
-        return exitAppUnreachable;
-    }
-
-    if (!reply->answer)
+    if (!reply.answer)
         return exitClosedWithoutAnswer;
 
-    std::printf("%s\n", reply->answer->c_str());
+    std::printf("%s\n", reply.answer->c_str());
     std::fflush(stdout);
     return exitAnswered;
 }
 
 struct RunningAppDialer
 {
-    RunningAppDialer(std::string encodedRequestToSend, std::string unreachableMessageToPrint)
+    RunningAppDialer(std::string encodedRequestToSend,
+                     std::string unreachableMessageToPrint,
+                     RunningAppReplyHandler handleReplyWith)
         : encodedRequest(std::move(encodedRequestToSend))
         , unreachableMessage(std::move(unreachableMessageToPrint))
+        , handleReply(std::move(handleReplyWith))
     {
         // ct shares the app's bundle, so without this it would get a Dock tile.
         Apps::setDockIconVisible(false);
@@ -53,33 +48,59 @@ struct RunningAppDialer
 
         messenger->onMessage = [this](const std::string& body)
         {
-            if (const auto reply = decodeUserReply(body))
-                finish(reply);
+            if (finished)
+                return;
+
+            if (const auto exitCode = handleReply(body))
+                finish(*exitCode);
         };
 
-        messenger->onDisconnected = [this] { finish(std::nullopt); };
+        messenger->onDisconnected = [this]
+        {
+            if (finished)
+                return;
+
+            std::fprintf(stderr, "%s\n", unreachableMessage.c_str());
+            finish(exitAppUnreachable);
+        };
     }
 
-    void finish(const std::optional<UserReply>& reply)
+    void finish(int exitCode)
     {
-        if (finished)
-            return;
-
         finished = true;
-        Apps::quit(printAnswerAndGetExitCode(reply, unreachableMessage));
+        Apps::quit(exitCode);
     }
 
     std::string encodedRequest;
     std::string unreachableMessage;
+    RunningAppReplyHandler handleReply;
     bool finished = false;
     std::unique_ptr<IPC::Messenger> messenger =
         std::make_unique<IPC::Messenger>(proto::appServerName(), dialTimeout);
 };
 } // namespace
 
+int sendToRunningAppAndWaitForReply(const std::string& encodedRequest,
+                                    const std::string& unreachableMessage,
+                                    const RunningAppReplyHandler& handleReply)
+{
+    return Apps::run<RunningAppDialer>(encodedRequest, unreachableMessage, handleReply);
+}
+
 int askRunningAppAndPrintAnswer(const std::string& encodedRequest,
                                 const std::string& unreachableMessage)
 {
-    return Apps::run<RunningAppDialer>(encodedRequest, unreachableMessage);
+    return sendToRunningAppAndWaitForReply(
+        encodedRequest,
+        unreachableMessage,
+        [](const std::string& message) -> std::optional<int>
+        {
+            const auto reply = decodeUserReply(message);
+
+            if (!reply)
+                return std::nullopt;
+
+            return printAnswerAndGetExitCode(*reply);
+        });
 }
 } // namespace term

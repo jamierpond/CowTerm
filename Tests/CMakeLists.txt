@@ -110,10 +110,12 @@ nano_add_executable(CowTermGitHubPageTests
 
 target_include_directories(CowTermGitHubPageTests PRIVATE ../Terminal)
 
-# The `ct notify-user` and `ct show-user` requests and the reply they share;
-# pure, over Protocol.h.
+# The `ct notify-user` and `ct show-user` requests and the reply they share,
+# and the `ct copy` and `ct paste` requests over the same route; pure, over
+# Protocol.h.
 nano_add_executable(CowTermNotifyUserTests
         SOURCES
+            ClipboardProtocolTests.cpp
             NotifyUserProtocolTests.cpp
             ShowUserProtocolTests.cpp
             UserReplyTests.cpp

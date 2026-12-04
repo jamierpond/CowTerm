@@ -4,6 +4,7 @@
 #include "Cli.h"
 #include "AgentDocs/AgentDocs.h"
 #include "Multiplexer/CliParsing.h"
+#include "Multiplexer/ClipboardCommand.h"
 #include "Multiplexer/DefaultAskingPane.h"
 #include "CliPlatform.h"
 #include <PondVersion.h>
@@ -53,6 +54,12 @@ constexpr auto usage = R"(usage: ct <command>
                                   CowTerm window of its own and wait; the
                                   page calls cowterm.respond(value) and ct
                                   prints value as one line of JSON
+  copy                            put all of stdin, byte for byte, on the
+                                  clipboard of the machine whose CowTerm
+                                  window shows this pane (at most 64 MiB),
+                                  like pbcopy
+  paste                           print that clipboard's text, byte for
+                                  byte, like pbpaste
 
   pane-state <working|waiting|finished> [--message <text>] [--pane <id>]
                                   tell this machine's daemon what the pane's
@@ -83,6 +90,8 @@ Exit codes: 0 ok, 1 error.
 notify-user: 0 answered, 1 dismissed, 2 usage error, 4 CowTerm not running.
 show-user: 0 answered, 1 window closed, 2 usage error or a page that cannot be
 read or is over 2 MiB, 4 CowTerm not running.
+copy and paste: 0 done, 1 the clipboard refused the text or it is over 64 MiB,
+2 usage error or stdin over 64 MiB, 4 CowTerm not running.
 pane-state: 0 ok, 2 usage error, 4 no session daemon running.
 Their pane defaults to $COWTERM_PANE, which every CowTerm pane sets; inside
 tmux, to the CowTerm pane showing ct's tmux session.
@@ -171,6 +180,16 @@ int showUser(const Arguments& args)
     return runShowUserCommand(dropFirst(args), findDefaultPane());
 }
 
+int copyToClipboard(const Arguments& args)
+{
+    return runCopyCommand(dropFirst(args));
+}
+
+int pasteFromClipboard(const Arguments& args)
+{
+    return runPasteCommand(dropFirst(args));
+}
+
 int printDocs(const Arguments&)
 {
     return cli::printAgentDocs();
@@ -211,6 +230,8 @@ constexpr auto commandsRunAnywhere = std::array {
     Command {"--reset-permissions", resetPermissions},
     Command {"notify-user", notifyUserCommand},
     Command {"show-user", showUser},
+    Command {"copy", copyToClipboard},
+    Command {"paste", pasteFromClipboard},
     Command {"docs", printDocs},
     Command {"bridge", bridge},
     Command {"pane-state", paneState},
@@ -247,6 +268,8 @@ bool isCliInvocation(int argc, char** argv)
     const auto verb = std::string {argv[1]};
     for (const auto* known: {"notify-user",
                              "show-user",
+                             "copy",
+                             "paste",
                              "docs",
                              "help",
                              "--help",

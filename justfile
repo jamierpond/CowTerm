@@ -73,6 +73,15 @@ test-notify-user-text: configure
 test-notify-user-text-on-host host *options:
     scripts/test-recipe-on-host.sh {{host}} test-notify-user-text {{options}}
 
+[doc("Build ct and run the tests of the ct copy and ct paste requests, which carry bytes to and from the clipboard of the machine showing CowTerm")]
+test-clipboard: configure
+    {{deps}} cmake --build {{build_dir}} --target CowTermNotifyUserTests CowTermCli
+    {{deps}} ctest --test-dir {{build_dir}} --output-on-failure -R "ClipboardProtocol|NotifyUserProtocol|ShowUserProtocol|UserReply"
+
+# Run just test-clipboard on another machine (Linux, macOS or Windows over git-bash) against this working tree; --remove deletes its folder there
+test-clipboard-on-host host *options:
+    scripts/test-recipe-on-host.sh {{host}} test-clipboard {{options}}
+
 [doc("Sign a CowTerm.app as `just install` does, e.g. a scratch copy to compare signatures")]
 [macos]
 sign-mac-app app:

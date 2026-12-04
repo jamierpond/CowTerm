@@ -3,6 +3,7 @@
 
 #include "Emulator/Debug.h"
 #include <PondVersion.h>
+#include "Multiplexer/ClipboardProtocol.h"
 #include "Multiplexer/DaemonClient.h"
 #include "Multiplexer/MruStore.h"
 #include "Multiplexer/RemoteHosts.h"
@@ -14,6 +15,7 @@
 #include "Multiplexer/UsageLog.h"
 
 #include <eacp/Core/App/App.h>
+#include <eacp/Core/App/Clipboard.h>
 #include <eacp/Core/Platform/Platform.h>
 #include <eacp/Core/Threads/Async.h>
 #include <eacp/Core/Threads/EventLoop.h>
@@ -264,6 +266,8 @@ void AppShell::takeUserRequest(const Asker& asker, const std::string& body)
         notifyUserServer.showPromptForRequest(asker, *request);
     else if (const auto pageRequest = decodeShowUserRequest(body))
         showUserServer.showPageForRequest(asker, *pageRequest);
+    else if (const auto clipboardReply = answerClipboardRequest(body, {Clipboard::copyText, Clipboard::getText}))
+        asker.sendReply(*clipboardReply);
 }
 
 void AppShell::closeWindowsOfAsker(const void* identity)

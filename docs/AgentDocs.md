@@ -67,6 +67,23 @@ or for `show-user` a page that cannot be read or is over 2 MiB; 4 CowTerm not
 running or gone before an answer. On 4, fall back to AskUserQuestion. Killing
 `ct` (Ctrl-C) closes its window.
 
+### The clipboard: `ct copy` and `ct paste`
+
+```bash
+git diff | ct copy
+ct paste > notes.txt
+```
+
+They work like pbcopy and pbpaste, on the clipboard of the machine whose
+CowTerm window shows the pane, so they work in a pane on a remote machine too.
+`ct copy` reads standard input to its end and puts it on that clipboard byte
+for byte, trailing newline included. `ct paste` writes the clipboard's text to
+standard output byte for byte, adding nothing; when the clipboard holds no
+text it prints nothing and exits 0. Neither takes arguments. Each carries at
+most 64 MiB. Both exit 0 done; 1 the clipboard refused the text, or its text
+is over 64 MiB for `ct paste`; 2 an argument was given, or standard input is
+over 64 MiB for `ct copy`, which then copies nothing; 4 CowTerm not running.
+
 ### Other commands
 
 `ct help` lists every command, and `ct docs` prints this text. `ct pane-state`,

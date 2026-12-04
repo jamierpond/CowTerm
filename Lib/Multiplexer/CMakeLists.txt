@@ -16,6 +16,8 @@ add_library(CowTermMultiplexer STATIC
         BridgeLink.cpp
         BridgeRelay.cpp
         CliParsing.cpp
+        ClipboardCommand.cpp
+        ClipboardProtocol.cpp
         ColourSpace.cpp
         Config.cpp
         LocalHostName.cpp
@@ -50,6 +52,7 @@ add_library(CowTermMultiplexer STATIC
         ShowUserCommand.cpp
         ShowUserProtocol.cpp
         SshBridgeLink.cpp
+        StandardStreams.cpp
         TextLayout.cpp
         TextSelection.cpp
         UnreadMark.cpp

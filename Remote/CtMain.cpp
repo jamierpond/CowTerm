@@ -4,6 +4,7 @@
 #include "AgentDocs/AgentDocs.h"
 #include "Multiplexer/Bridge.h"
 #include "Multiplexer/CliParsing.h"
+#include "Multiplexer/ClipboardCommand.h"
 #include "Multiplexer/Config.h"
 #include "Multiplexer/DefaultAskingPane.h"
 #include "Multiplexer/DataDirectories.h"
@@ -47,6 +48,13 @@ constexpr auto usage = R"(usage: ct <command>    (headless: no CowTerm window on
                           cowterm.respond(value) and ct prints value as one
                           line of JSON. Exits 0 answered, 1 window closed,
                           2 usage error or unreadable page, 4 no CowTerm
+  copy                    put all of stdin, byte for byte, on the clipboard
+                          of the machine whose CowTerm window shows this
+                          pane (at most 64 MiB), like pbcopy
+  paste                   print that clipboard's text, byte for byte, like
+                          pbpaste. Both exit 0 done, 1 the clipboard refused
+                          the text or it is over 64 MiB, 2 usage error or
+                          stdin over 64 MiB, 4 no CowTerm
   pane-state <working|waiting|finished> [--message <text>] [--pane <id>]
                           tell this machine's daemon what the pane's program
                           is doing (Claude Code's hooks), so the phone lists
@@ -128,6 +136,16 @@ int showUser(const Arguments& arguments)
     return term::cli::runShowUserCommand(arguments, findDefaultPane());
 }
 
+int copyToClipboard(const Arguments& arguments)
+{
+    return term::cli::runCopyCommand(arguments);
+}
+
+int pasteFromClipboard(const Arguments& arguments)
+{
+    return term::cli::runPasteCommand(arguments);
+}
+
 int paneState(const Arguments& arguments)
 {
     return term::cli::runPaneStateCommand(arguments, findDefaultPane().paneId);
@@ -180,6 +198,8 @@ constexpr auto commands = std::array {
     Command {"bridge", bridge},
     Command {"notify-user", notifyUser},
     Command {"show-user", showUser},
+    Command {"copy", copyToClipboard},
+    Command {"paste", pasteFromClipboard},
     Command {"pane-state", paneState},
     Command {"install-remote", installRemote},
     Command {"update-remotes", updateRemotes},

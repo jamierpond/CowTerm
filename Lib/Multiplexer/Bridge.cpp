@@ -30,23 +30,6 @@ constexpr auto daemonHelloTimeout = Time::MS {1500};
 constexpr auto pauseBeforeDialingRestartedDaemon = Time::MS {1500};
 constexpr auto readChunkBytes = std::size_t {65536};
 
-bool writeAllToStandardOutput(const std::string& bytes)
-{
-    auto written = std::size_t {0};
-
-    while (written < bytes.size())
-    {
-        const auto result = writeStandardOutput(bytes.data() + written, bytes.size() - written);
-
-        if (result <= 0)
-            return false;
-
-        written += static_cast<std::size_t>(result);
-    }
-
-    return true;
-}
-
 std::optional<int> parseDaemonHello(const std::string& body)
 {
     const auto message = proto::parse(body);
