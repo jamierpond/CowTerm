@@ -50,9 +50,10 @@ private:
     RudderPane describePane(TerminalView& pane, bool isOnThisMachine);
     RudderTab describeSession(TermSession& session);
     const TerminalView* findFocusedPane(TermSession& session);
-    void activate(const std::string& contextId, bool raise);
-    bool showOrOpenTarget(const RudderTarget& target, bool raise);
-    bool showTarget(const RudderTarget& target);
+    void preview(const std::string& contextId);
+    bool peekAtTarget(const RudderTarget& target);
+    void pick(const std::string& contextId);
+    bool pickTarget(const RudderTarget& target);
     void close(const std::string& contextId);
     void rescanPlaces();
     void schedulePlacesRescan();

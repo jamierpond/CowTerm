@@ -99,6 +99,26 @@ nano_add_executable(CowTermRudderTests
 
 target_include_directories(CowTermRudderTests PRIVATE ../Terminal)
 
+# What Rudder's previews and picks record: the session manager with real
+# in-process panes and its stores in a scratch directory. The test supplies
+# its own terminalConfig() so no pane ever talks to the session daemon.
+nano_add_executable(CowTermRudderPreviewTests
+        SOURCES
+            RudderPreviewTests.cpp
+            ../Terminal/PaletteUsageStore.cpp
+            ../Terminal/Session.cpp
+            ../Terminal/SessionView.cpp
+        TARGETS CowTerm::TerminalView CowTerm::Multiplexer eacp-ui emberstore FrecencySearch SessionLog PondApp)
+
+if (WIN32)
+    target_sources(CowTermRudderPreviewTests PRIVATE ../Terminal/Command-Windows.cpp)
+    target_compile_options(CowTermRudderPreviewTests PRIVATE /utf-8)
+else ()
+    target_sources(CowTermRudderPreviewTests PRIVATE ../Terminal/Command-Posix.cpp)
+endif ()
+
+target_include_directories(CowTermRudderPreviewTests PRIVATE ../Terminal)
+
 # Ctrl+A g and r: the GitHub page for a pane's repository, from its origin
 # URL and the query the app runs where the pane lives. Pure, over eacp's
 # string and URL helpers.

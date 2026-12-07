@@ -262,21 +262,20 @@ void Palette::chooseSelected()
     if (selected < (int) visible.size())
     {
         const auto item = visible[(std::size_t) selected];
-        sessions.recordPalettePick(searchField.getText(), item.key);
         logPick(item);
 
         if (isOpenSession(item))
         {
             // The peek already put us here; Enter just commits it as a real
             // switch (recording recency) and dismisses the box.
-            sessions.peekTo(*item.session);
-            sessions.endPeek(true);
+            sessions.commitPick(searchField.getText(), *item.session);
         }
         else
         {
             // A project isn't open yet, so it was never peeked (spawning a
             // shell is a side effect). Drop the peek back to the origin, then
             // actually open it.
+            sessions.recordPalettePick(searchField.getText(), item.key);
             sessions.endPeek(false);
             sessions.openProject(item.key);
         }

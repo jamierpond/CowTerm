@@ -96,8 +96,14 @@ namespace
 } // namespace
 
 SessionManager::SessionManager(const AppConfig& configToUse)
+    : SessionManager(configToUse, getSessionStoreDirectory())
+{
+}
+
+SessionManager::SessionManager(const AppConfig& configToUse,
+                               const std::filesystem::path& storeDirectory)
     : config(configToUse)
-    , db(eacp::FilePath {getSessionStoreDirectory().string()}, emberstore::Durability::Atomic)
+    , db(eacp::FilePath {storeDirectory.string()}, emberstore::Durability::Atomic)
     , mru(db)
     , paletteUsage(db)
     , saved(db.document<SavedState>("sessions"))
@@ -348,6 +354,44 @@ void SessionManager::endPeek(bool commit)
         activeSession = origin;
         onActiveChanged(*origin);
     }
+}
+
+bool SessionManager::peekToPane(const std::string& shellId)
+{
+    const auto found = findOpenPane(shellId);
+
+    if (!found)
+        return false;
+
+    peekTo(found->session);
+    found->session.view.focusPane(&found->pane);
+    return true;
+}
+
+void SessionManager::endPeekIfBackAtOrigin()
+{
+    if (peeking && activeSession == peekOrigin)
+        endPeek(false);
+}
+
+void SessionManager::commitPick(const std::string& query, TermSession& session)
+{
+    recordPalettePick(query, session.key());
+    peekTo(session);
+    endPeek(true);
+}
+
+bool SessionManager::commitPeekAsUse()
+{
+    if (!peeking)
+        return false;
+
+    if (activeSession != nullptr && activeSession != peekOrigin)
+        paletteUsage.recordUse(
+            activeSession->key(), PaletteUsageStore::seenWeight, MruStore::nowMs());
+
+    endPeek(true);
+    return true;
 }
 
 void SessionManager::closeIfPresent(TermSession* session)

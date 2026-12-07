@@ -836,6 +836,11 @@ bool AppShell::interceptKey(const KeyEvent& event)
 
     noteUserInput();
 
+    // A Rudder preview left on screen with no pick becomes a real switch once
+    // the user types in it.
+    if (manager.commitPeekAsUse())
+        logUsage("rudder.preview-kept");
+
     if (prefixArmed)
     {
         prefixArmed = false;

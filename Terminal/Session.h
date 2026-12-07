@@ -9,6 +9,7 @@
 #include <Miro/Reflect.h>
 #include <emberstore/Emberstore.h>
 
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <string>
@@ -70,6 +71,11 @@ class SessionManager
 {
 public:
     explicit SessionManager(const AppConfig& configToUse);
+
+    // Keeps the open sessions, recency and palette usage in storeDirectory
+    // rather than CowTerm's own, so a test never touches the user's.
+    SessionManager(const AppConfig& configToUse,
+                   const std::filesystem::path& storeDirectory);
     ~SessionManager();
 
     TermSession* active() { return activeSession; }
@@ -104,6 +110,23 @@ public:
     void beginPeek();
     void peekTo(TermSession& session);
     void endPeek(bool commit);
+    bool isPeeking() const { return peeking; }
+
+    // Peeks at the session holding this pane and focuses the pane. False
+    // when no open pane has the id.
+    bool peekToPane(const std::string& shellId);
+
+    // Ends a peek that is back on the session it started from, recording
+    // nothing: how a switcher outside CowTerm (Rudder) undoes its previews.
+    void endPeekIfBackAtOrigin();
+
+    // A switcher's pick: records it as a palette pick for query, then
+    // commits the peek onto the session as a real switch.
+    void commitPick(const std::string& query, TermSession& session);
+
+    // The user worked in a session a peek left showing: records it as used,
+    // as switchTo would have, and ends the peek. False when no peek is open.
+    bool commitPeekAsUse();
     void close(TermSession& session);
     void restoreOrCreateInitial();
 

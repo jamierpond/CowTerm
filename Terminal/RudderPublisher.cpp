@@ -33,6 +33,24 @@ std::string findRudderEndpoint()
     return rudder::protocol::endpoint();
 #endif
 }
+
+struct RudderRequestLogLine
+{
+    std::string_view event;
+    const std::string& contextId;
+    const std::optional<RudderTarget>& target;
+    bool shown = false;
+};
+
+void logRudderRequest(const RudderRequestLogLine& line)
+{
+    const auto& target = line.target;
+
+    logUsage(line.event,
+             {{"kind", target ? rudderTargetKindNames.at(target->kind) : "unknown"},
+              {"context", line.contextId},
+              {"shown", line.shown ? "yes" : "no"}});
+}
 } // namespace
 
 RudderPublisher::RudderPublisher(const AppConfig& configToUse,
@@ -42,12 +60,12 @@ RudderPublisher::RudderPublisher(const AppConfig& configToUse,
     , client(rudder::protocol::Hello {"CowTerm", "audio.pond.cowterm", 0, true},
              findRudderEndpoint())
 {
-    client.onActivate = [this](const std::string& contextId) { activate(contextId, true); };
+    client.onActivate = [this](const std::string& contextId) { pick(contextId); };
 
     // A preview only switches to the pane: Rudder raises CowTerm itself while
     // the row is selected, and a raise from here would land late, over
     // wherever the user went next.
-    client.onPreview = [this](const std::string& contextId) { activate(contextId, false); };
+    client.onPreview = [this](const std::string& contextId) { preview(contextId); };
 
     client.onClose = [this](const std::string& contextId) { close(contextId); };
 
@@ -166,48 +184,75 @@ void RudderPublisher::push()
     client.pushContexts(std::move(contexts));
 }
 
-void RudderPublisher::activate(const std::string& contextId, bool raise)
+// Every row the highlight passes over is previewed, so a preview is a peek:
+// nothing is recorded until a pick, or until the user types in what it left
+// showing. Rudder undoes its previews by previewing the row CowTerm showed
+// when the panel opened, which ends the peek.
+void RudderPublisher::preview(const std::string& contextId)
 {
     const auto target = parseRudderContextId(contextId);
-    const auto shown = target.has_value() && showOrOpenTarget(*target, raise);
-
-    logUsage("rudder.switch",
-             {{"kind", target ? rudderTargetKindNames.at(target->kind) : "unknown"},
-              {"context", contextId},
-              {"raise", raise ? "yes" : "no"},
-              {"shown", shown ? "yes" : "no"}});
-
-    if (shown && raise)
-        onBringToFront();
+    const auto shown = target.has_value() && peekAtTarget(*target);
+    manager.endPeekIfBackAtOrigin();
+    logRudderRequest({"rudder.preview", contextId, target, shown});
 }
 
-// Rudder never previews a place (it isn't open yet); opening one is Enter's
-// alone. Exactly what choosing it in ctrl+a f does: the session already on
-// that directory, or a new one.
-bool RudderPublisher::showOrOpenTarget(const RudderTarget& target, bool raise)
-{
-    if (target.kind != RudderTarget::Kind::Place)
-        return showTarget(target);
-
-    if (!raise)
-        return false;
-
-    manager.openProject(target.value);
-    return true;
-}
-
-// A pane, or a session from the rows Rudder lists from the ranking materials.
-bool RudderPublisher::showTarget(const RudderTarget& target)
+// Rudder never previews a place: it isn't open yet.
+bool RudderPublisher::peekAtTarget(const RudderTarget& target)
 {
     if (target.kind == RudderTarget::Kind::Pane)
-        return manager.showPane(target.value);
+        return manager.peekToPane(target.value);
+
+    if (target.kind == RudderTarget::Kind::Place)
+        return false;
 
     auto* session = manager.find(target.value);
 
     if (session == nullptr)
         return false;
 
-    manager.switchTo(*session);
+    manager.peekTo(*session);
+    return true;
+}
+
+void RudderPublisher::pick(const std::string& contextId)
+{
+    const auto target = parseRudderContextId(contextId);
+    const auto shown = target.has_value() && pickTarget(*target);
+    logRudderRequest({"rudder.pick", contextId, target, shown});
+
+    if (shown)
+        onBringToFront();
+}
+
+// Recorded exactly as a pick in CowTerm's palette, with no typed text: Rudder
+// does not send what was typed.
+bool RudderPublisher::pickTarget(const RudderTarget& target)
+{
+    const auto noQuery = std::string {};
+
+    if (target.kind == RudderTarget::Kind::Pane)
+    {
+        if (!manager.peekToPane(target.value))
+            return false;
+
+        manager.commitPick(noQuery, *manager.active());
+        return true;
+    }
+
+    if (target.kind == RudderTarget::Kind::Place)
+    {
+        manager.recordPalettePick(noQuery, target.value);
+        manager.endPeek(false);
+        manager.openProject(target.value);
+        return true;
+    }
+
+    auto* session = manager.find(target.value);
+
+    if (session == nullptr)
+        return false;
+
+    manager.commitPick(noQuery, *session);
     return true;
 }
 
