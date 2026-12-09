@@ -653,7 +653,7 @@ void AppShell::raiseOverlay()
 
 // The popup is a sibling of the session view, not an overlay; a session
 // attached under it (a notification click, the active session exiting) lands
-// on top and would hide lazygit while it keeps running, and Ctrl+A i then
+// on top and would hide the popup's program while it keeps running, and Ctrl+A i then
 // does nothing because the popup counts as shown.
 void AppShell::raisePopup()
 {
@@ -796,7 +796,7 @@ bool AppShell::isLeaderPrefixKey(const KeyEvent& event)
 
 bool AppShell::doesKeyTogglePopup(const std::string& characters) const
 {
-    return characters == "i";
+    return characters == "i" || characters == "p";
 }
 
 bool AppShell::popupKey(const KeyEvent& event)
@@ -953,13 +953,14 @@ bool AppShell::handlePrefixed(const KeyEvent& event)
 
 bool AppShell::runPrefixedKey(const KeyEvent& event)
 {
-    // f palette, i lazygit popup, " and %
+    // f palette, i dv popup, p lazygit popup, " and %
     // split below and beside, [ ] copy mode and paste, x kills the pane,
     // g and r open the pane's repository and its branch's pull request on GitHub,
     // c lists every Claude session, v reads the chat of the Claude in the pane.
     static constexpr auto leaderActions = std::array {
         KeyAction {"f", &AppShell::showPalette},
-        KeyAction {"i", &AppShell::showLazygitPopup},
+        KeyAction {"i", &AppShell::showDiffViewPopup},
+        KeyAction {"p", &AppShell::showLazygitPopup},
         KeyAction {"\"", &AppShell::splitActivePaneBelow},
         KeyAction {"%", &AppShell::splitActivePaneBeside},
         KeyAction {"z", &AppShell::toggleActivePaneZoom},
@@ -1013,8 +1014,13 @@ bool AppShell::handleCommand(const KeyEvent& event)
     return handled;
 }
 
-// Lazygit over the active pane's directory, tmux display-popup style;
-// quitting lazygit (or Ctrl+A i again) dismisses it.
+// dv over the active pane's directory, tmux display-popup style;
+// quitting dv (or Ctrl+A i or p again) dismisses it.
+void AppShell::showDiffViewPopup()
+{
+    showPopup("dv");
+}
+
 void AppShell::showLazygitPopup()
 {
     showPopup("lazygit");

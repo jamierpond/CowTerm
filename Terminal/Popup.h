@@ -9,8 +9,8 @@
 namespace term
 {
 // tmux's display-popup: an ephemeral full-window terminal running a single
-// command (lazygit) over the active session. The popup dismisses itself when
-// the command exits — quitting lazygit with q closes it — and focus falls
+// command (dv, lazygit) over the active session. The popup dismisses itself when
+// the command exits — quitting dv or lazygit with q closes it — and focus falls
 // back to the pane underneath. Children of the command (lazygit's `e`
 // opening nvim) share the popup's PTY, so editors open inside the popup.
 class Popup final : public eacp::Graphics::View
@@ -36,7 +36,7 @@ public:
     eacp::Callback onClosed = [] {};
 
     // Installed on the popup's terminal; the app shell hangs the leader key
-    // here (Ctrl+A i toggles the popup closed).
+    // here (Ctrl+A i or p toggles the popup closed).
     std::function<bool(const eacp::Graphics::KeyEvent&)> interceptKey =
         [](const eacp::Graphics::KeyEvent&) { return false; };
 

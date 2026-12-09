@@ -97,6 +97,7 @@ private:
     bool runSessionDigitKey(const std::string& characters);
     void withActivePaneTree(const std::function<void(SessionView&)>& action);
     void withActivePane(const std::function<void(TerminalView&)>& action);
+    void showDiffViewPopup();
     void showLazygitPopup();
     void splitActivePaneBelow();
     void splitActivePaneBeside();
@@ -190,7 +191,7 @@ private:
     std::int64_t lastInputMilliseconds = 0;
     std::unique_ptr<eacp::Threads::Timer> viewingTimer;
     std::shared_ptr<bool> alive = std::make_shared<bool>(true);
-    // Each session's own Ctrl+A i popup, kept while the session is switched
+    // Each session's own Ctrl+A i or p popup, kept while the session is switched
     // away from and shown again when it comes back.
     std::map<const TermSession*, std::unique_ptr<Popup>> popupsBySession;
     pond::PermissionsPanel permissions {permissions::makePermissionsPanelSettings(config)};
