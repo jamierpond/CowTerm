@@ -1,5 +1,5 @@
 # The Claude session list and chat view, drawn with eacp's UI components: the
-# same two components are the Mac app's overlay and the phone's screens.
+# phone's Claude screens.
 add_library(CowTermClaudeChatViews STATIC
         ChatView.cpp
         ClaudeViewStyle.cpp

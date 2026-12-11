@@ -169,9 +169,9 @@ lockstep_add_package(
 
 # The Claude session list and chat view (Lib/ClaudeSessions, Lib/ClaudeChatViews)
 # talk to claude-agent-host through the Agent Host Protocol client in
-# ClaudeCodeCpp's Lib/AgentHostProtocol. Only the Mac and iPhone apps have
-# them; ct, the daemon and the Linux and Windows builds never fetch ClaudeCodeCpp,
-# which is a private repository. Work against a local checkout with:
+# ClaudeCodeCpp's Lib/AgentHostProtocol. Only the iPhone app has them; the Mac
+# build compiles them for their tests, and ct, the daemon and the Linux and
+# Windows builds never fetch ClaudeCodeCpp, which is a private repository. Work against a local checkout with:
 #   cmake -B build -DLOCKSTEP_ClaudeCodeCpp_SOURCE=$HOME/projects/ClaudeCodeCpp
 set(COWTERM_CLAUDE_CHAT_DEFAULT OFF)
 if (APPLE AND NOT COWTERM_HEADLESS)

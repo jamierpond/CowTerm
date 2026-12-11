@@ -5,7 +5,7 @@
 #include <cstdint>
 #include <string>
 
-// The words of a session list row, the same on the Mac and the phone.
+// The words of a session list row.
 namespace term::claude
 {
 struct SessionRowText

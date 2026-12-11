@@ -12,7 +12,7 @@
 #include <string>
 
 // The phone's Claude screen: every machine's Claude sessions, then one
-// session's chat, the same components the Mac shows (docs/iOSDesign.md).
+// session's chat (docs/iOSDesign.md).
 namespace cowterm::mobile
 {
 class ClaudeScreen final : public eacp::Graphics::View

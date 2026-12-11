@@ -18,17 +18,13 @@ namespace term::claude
 // Every Claude session on every machine, newest first, two lines a row: the
 // status (glyph, words and colour), the title and how long ago, then the
 // machine, the folder and whether it runs in one of CowTerm's panes. Machines
-// that are connecting or have no host are a line each above the rows. The
-// same component is the Mac's overlay and the phone's screen.
+// that are connecting or have no host are a line each above the rows.
 class SessionListView final : public eacp::UI::Component
 {
 public:
     explicit SessionListView(const AppConfig& configToUse);
 
     void setList(SessionList listToShow, std::int64_t nowMilliseconds);
-
-    // The keys the Mac takes, under the title; empty on the phone.
-    void setKeyHint(std::string hint);
 
     // A button at the top right that dismisses the list, where there is no
     // Escape key (the phone); empty for none.
@@ -79,7 +75,6 @@ private:
     ClaudeViewStyle style;
     SessionList list;
     std::vector<SessionRowText> rowTexts;
-    std::string keyHint;
     std::string backCaption;
     eacp::UI::Rect backButton;
     int selectedRow = -1;

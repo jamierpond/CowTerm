@@ -104,13 +104,6 @@ void SessionListView::setList(SessionList listToShow, std::int64_t nowMillisecon
     rows.repaint();
 }
 
-void SessionListView::setKeyHint(std::string hint)
-{
-    keyHint = std::move(hint);
-    resized();
-    repaint();
-}
-
 void SessionListView::setBackCaption(std::string caption)
 {
     backCaption = std::move(caption);
@@ -143,9 +136,6 @@ float SessionListView::calculateHeaderHeight() const
 {
     auto lineCount = 1.0f + static_cast<float>(wrapNotices().size());
     auto height = findLineHeight(*this, style.titleFont) + lineCount * findLineHeight(*this, style.detailFont);
-
-    if (!keyHint.empty())
-        height += findLineHeight(*this, style.detailFont);
 
     return height + 2.0f * outerPadding;
 }
@@ -202,7 +192,6 @@ void SessionListView::paint(UI::Graphics& g)
 
     auto y = outerPadding;
     const auto width = getWidth() - 2.0f * outerPadding;
-    const auto measureDetail = detailWidths.makeMeasurer();
 
     g.setFont(style.titleFont);
     g.setColour(style.getText());
@@ -211,12 +200,6 @@ void SessionListView::paint(UI::Graphics& g)
 
     g.setFont(style.detailFont);
     g.setColour(style.getDimText());
-
-    if (!keyHint.empty())
-    {
-        g.drawText(truncateTextToWidth(keyHint, width, measureDetail), {outerPadding, y, width, g.lineHeight()});
-        y += g.lineHeight();
-    }
 
     for (const auto& line: wrapNotices())
     {

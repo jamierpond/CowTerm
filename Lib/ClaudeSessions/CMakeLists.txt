@@ -1,8 +1,8 @@
 # The Claude sessions on every machine, through each machine's
 # claude-agent-host and the Agent Host Protocol client: the session list, the
 # chat of one session, and which CowTerm pane a session runs in. No UI, so it
-# is tested on its own; the Mac app and the phone draw it with
-# CowTermClaudeChatViews. Only where COWTERM_CLAUDE_CHAT is on.
+# is tested on its own; the phone draws it with CowTermClaudeChatViews. Only
+# where COWTERM_CLAUDE_CHAT is on.
 add_library(CowTermClaudeSessions STATIC
         AgentHostCommands.cpp
         AgentHostMachine.cpp

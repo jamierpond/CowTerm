@@ -33,7 +33,7 @@ private:
 // value); empty when neither has one.
 std::string findLocalAgentHostExecutable(const std::string& homeDirectory, const std::string& searchPath);
 
-// The Mac app's AgentHostLinkFactory: localAgentHostExecutable for this
-// machine (empty when the app found none), ssh for every other host.
+// CowTermRenderClaudeChat's AgentHostLinkFactory: localAgentHostExecutable for
+// this machine (empty when none was found), ssh for every other host.
 AgentHostLinkFactory makeChildProcessAgentHostLinkFactory(const std::string& localAgentHostExecutable);
 } // namespace term::claude

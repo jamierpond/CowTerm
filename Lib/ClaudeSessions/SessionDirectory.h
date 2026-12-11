@@ -38,8 +38,8 @@ struct WatchedChat
     std::string unavailableReason;
 };
 
-// Every machine's claude-agent-host together: the one session list the Mac
-// and the phone show, and the conversation of the session being read. While
+// Every machine's claude-agent-host together: the session list the phone
+// shows, and the conversation of the session being read. While
 // refreshing is on it asks the hosts for their sessions, and the app for each
 // machine's pane processes, every refreshInterval. Main-thread object.
 class SessionDirectory

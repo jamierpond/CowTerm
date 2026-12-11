@@ -130,8 +130,6 @@ separate `screencap` tool.
 | `Ctrl+A o` | Cycle pane focus |
 | `Ctrl+A g` | Open the active pane's repository on GitHub, in this machine's browser |
 | `Ctrl+A r` | Open the pull request for the active pane's branch, or GitHub's form to open one |
-| `Ctrl+A c` | Every machine's Claude sessions |
-| `Ctrl+A v` | Flip the active pane between its terminal and its Claude chat |
 | `Cmd+N` | New session in the active pane's directory |
 | `Ctrl+A 1..9` (or `Cmd+1..9`) | Switch to session by index |
 | `Ctrl+A Ctrl+A` | Send a literal `Ctrl+A` to the shell |
@@ -182,24 +180,21 @@ saying so and opens nothing.
 
 ## Claude sessions
 
-`Ctrl+A c` lists every Claude session on this machine and every `searchDirs`
-host, newest first. Each row says what the session is doing (working, waiting
-on you, needs input, idle, not running, each with its own glyph), its title,
-machine, folder and last activity, and `▣ in a pane` when its claude runs in
-one of CowTerm's panes. Enter on such a row jumps to its pane; Tab, or Enter
-on any other row, reads its chat. `Ctrl+A v` over a pane running claude flips
-straight to its chat, and again (or the Terminal button) back. The chat is
-read-only: prompts and permission answers still go in the terminal. On the
-phone it is Claude sessions in the pane screen's menu.
+Claude sessions, in the phone's pane screen menu, lists every Claude session
+on every machine, newest first. Each row says what the session is doing
+(working, waiting on you, needs input, idle, not running, each with its own
+glyph), its title, machine, folder and last activity, and `▣ in a pane` when
+its claude runs in one of CowTerm's panes. The chat is read-only: prompts and
+permission answers still go in the terminal.
 
 The sessions come from `claude-agent-host --stdio` (ClaudeCodeCpp) on each
-machine: a child process here, `ssh <host>` elsewhere, an ssh channel inside
-the app on the phone. A machine without it is one line in the list saying so.
+machine, over an ssh channel inside the app. A machine without it is one line
+in the list saying so.
 A session is matched to its pane by the daemon's `pane-processes` answer: the
 pane whose shell has the claude under it, or, for a claude in tmux, the pane
-running a tmux client attached to its tmux session. Only the Mac and iPhone
-apps build this (`COWTERM_CLAUDE_CHAT`); ct, the daemon and the Linux and
-Windows builds never fetch ClaudeCodeCpp.
+running a tmux client attached to its tmux session. Only the iPhone app and
+the Mac build's tests build this (`COWTERM_CLAUDE_CHAT`); the Mac app, ct, the
+daemon and the Linux and Windows builds never use ClaudeCodeCpp.
 
 ## Ring-back notifications
 

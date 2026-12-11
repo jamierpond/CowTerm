@@ -148,7 +148,6 @@ int renderClaudeChat(const std::string& outputFolder, const std::string& wantedU
     const auto list = directory.getSessionList();
     const auto now = ahp::getCurrentTimeInMilliseconds();
     auto listView = SessionListView {config};
-    listView.setKeyHint("Enter opens · Tab reads the chat · Esc closes");
 
     for (const auto& shape: shapes)
     {
